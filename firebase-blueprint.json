@@ -1,0 +1,356 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "User Account",
+      "description": "Authenticated organizer account profile signed in with Google.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "fullName", "createdAt", "updatedAt"]
+    },
+    "AccountConfig": {
+      "title": "Account Event Configuration",
+      "description": "Organizer event date, timing, and card copy defaults for Zephyr 2026.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "greetingPrefix": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "festivalTagline": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "eventDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "eventTime": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "eventVenue": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "noteOne": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "noteTwo": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "signOff": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "checkinBaseUrlOverride": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "greetingPrefix",
+        "festivalTagline",
+        "eventDate",
+        "eventTime",
+        "eventVenue",
+        "noteOne",
+        "noteTwo",
+        "signOff",
+        "checkinBaseUrlOverride",
+        "updatedAt"
+      ]
+    },
+    "Invitation": {
+      "title": "Invitation",
+      "description": "Private organizer invitation record containing optional guest email for Gmail delivery.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "passId": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "passToken": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uniqueCode": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "firstName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "lastName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "guestEmail": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "recipientType": {
+          "type": "string",
+          "enum": ["parent", "teacher", "general"]
+        },
+        "qrMode": {
+          "type": "string",
+          "enum": ["checkin", "mailto"]
+        },
+        "eventDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "eventTime": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "eventVenue": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "maximumPeople": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "REVOKED"]
+        },
+        "emailedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "passId",
+        "passToken",
+        "uniqueCode",
+        "firstName",
+        "lastName",
+        "guestEmail",
+        "recipientType",
+        "qrMode",
+        "eventDate",
+        "eventTime",
+        "eventVenue",
+        "maximumPeople",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GatePass": {
+      "title": "Gate Check-In Pass",
+      "description": "Token-keyed gate check-in pass without email PII, supporting 1 or 2 guest entry tracking.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "invitationId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uniqueCode": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 80,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "firstName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "lastName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "recipientType": {
+          "type": "string",
+          "enum": ["parent", "teacher", "general"]
+        },
+        "eventDate": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "eventTime": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "eventVenue": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "signOff": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "greetingPrefix": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "maximumPeople": {
+          "type": "integer"
+        },
+        "admittedCount": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "REVOKED"]
+        },
+        "entryTimestamp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "invitationId",
+        "uniqueCode",
+        "firstName",
+        "lastName",
+        "recipientType",
+        "eventDate",
+        "eventTime",
+        "eventVenue",
+        "signOff",
+        "greetingPrefix",
+        "maximumPeople",
+        "admittedCount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GateTotal": {
+      "title": "Gate Total Counter",
+      "description": "Non-PII live total guest entry counter per organizer for display on the gate entry form.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "totalPeopleEntered": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerUid", "totalPeopleEntered", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Organizer account records keyed by Firebase Auth UID."
+    },
+    "/accountConfigs/{uid}": {
+      "schema": { "$ref": "#/entities/AccountConfig" },
+      "description": "Per-organizer event settings for Zephyr 2026."
+    },
+    "/invitations/{invitationId}": {
+      "schema": { "$ref": "#/entities/Invitation" },
+      "description": "Owner-only invitations collection including guest email addresses."
+    },
+    "/passes/{passId}": {
+      "schema": { "$ref": "#/entities/GatePass" },
+      "description": "Capability-keyed gate check-in pass documents containing no email PII."
+    },
+    "/gateTotals/{uid}": {
+      "schema": { "$ref": "#/entities/GateTotal" },
+      "description": "Non-PII live total count of admitted guests per organizer."
+    }
+  }
+}

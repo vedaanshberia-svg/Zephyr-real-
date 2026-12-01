@@ -1,0 +1,325 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidUserAccount(data, uid) {
+      return data.keys().hasAll(['uid', 'email', 'fullName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'fullName', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == uid && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 160
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAccountConfig(data, uid) {
+      return data.keys().hasAll([
+          'ownerUid',
+          'greetingPrefix',
+          'festivalTagline',
+          'eventDate',
+          'eventTime',
+          'eventVenue',
+          'noteOne',
+          'noteTwo',
+          'signOff',
+          'checkinBaseUrlOverride',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid',
+          'greetingPrefix',
+          'festivalTagline',
+          'eventDate',
+          'eventTime',
+          'eventVenue',
+          'noteOne',
+          'noteTwo',
+          'signOff',
+          'checkinBaseUrlOverride',
+          'updatedAt'
+        ])
+        && data.ownerUid is string && data.ownerUid == uid && isValidId(data.ownerUid)
+        && data.greetingPrefix is string && data.greetingPrefix.size() >= 1 && data.greetingPrefix.size() <= 80
+        && data.festivalTagline is string && data.festivalTagline.size() >= 1 && data.festivalTagline.size() <= 300
+        && data.eventDate is string && data.eventDate.size() >= 1 && data.eventDate.size() <= 120
+        && data.eventTime is string && data.eventTime.size() >= 1 && data.eventTime.size() <= 120
+        && data.eventVenue is string && data.eventVenue.size() <= 120
+        && data.noteOne is string && data.noteOne.size() <= 300
+        && data.noteTwo is string && data.noteTwo.size() <= 300
+        && data.signOff is string && data.signOff.size() >= 1 && data.signOff.size() <= 120
+        && data.checkinBaseUrlOverride is string && data.checkinBaseUrlOverride.size() <= 300
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInvitation(data) {
+      return data.keys().hasAll([
+          'ownerUid',
+          'passId',
+          'passToken',
+          'uniqueCode',
+          'firstName',
+          'lastName',
+          'guestEmail',
+          'recipientType',
+          'qrMode',
+          'eventDate',
+          'eventTime',
+          'eventVenue',
+          'maximumPeople',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid',
+          'passId',
+          'passToken',
+          'uniqueCode',
+          'firstName',
+          'lastName',
+          'guestEmail',
+          'recipientType',
+          'qrMode',
+          'eventDate',
+          'eventTime',
+          'eventVenue',
+          'maximumPeople',
+          'status',
+          'emailedAt',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerUid is string && isValidId(data.ownerUid)
+        && data.passId is string && data.passId.size() >= 10 && data.passId.size() <= 128 && data.passId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.passToken is string && data.passToken.size() >= 16 && data.passToken.size() <= 80 && data.passToken.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.uniqueCode is string && data.uniqueCode.size() >= 5 && data.uniqueCode.size() <= 80 && data.uniqueCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.firstName is string && data.firstName.size() >= 1 && data.firstName.size() <= 100
+        && data.lastName is string && data.lastName.size() <= 100
+        && data.guestEmail is string && data.guestEmail.size() <= 200
+        && data.recipientType in ['parent', 'teacher', 'general']
+        && data.qrMode in ['checkin', 'mailto']
+        && data.eventDate is string && data.eventDate.size() >= 1 && data.eventDate.size() <= 120
+        && data.eventTime is string && data.eventTime.size() >= 1 && data.eventTime.size() <= 120
+        && data.eventVenue is string && data.eventVenue.size() <= 120
+        && data.maximumPeople is int && data.maximumPeople == 2
+        && data.status in ['ACTIVE', 'REVOKED']
+        && (!('emailedAt' in data) || data.emailedAt == null || data.emailedAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPass(data) {
+      return data.keys().hasAll([
+          'ownerUid',
+          'invitationId',
+          'uniqueCode',
+          'firstName',
+          'lastName',
+          'recipientType',
+          'eventDate',
+          'eventTime',
+          'eventVenue',
+          'signOff',
+          'greetingPrefix',
+          'maximumPeople',
+          'admittedCount',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerUid',
+          'invitationId',
+          'uniqueCode',
+          'firstName',
+          'lastName',
+          'recipientType',
+          'eventDate',
+          'eventTime',
+          'eventVenue',
+          'signOff',
+          'greetingPrefix',
+          'maximumPeople',
+          'admittedCount',
+          'status',
+          'entryTimestamp',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerUid is string && isValidId(data.ownerUid)
+        && data.invitationId is string && isValidId(data.invitationId)
+        && data.uniqueCode is string && data.uniqueCode.size() >= 5 && data.uniqueCode.size() <= 80 && data.uniqueCode.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.firstName is string && data.firstName.size() >= 1 && data.firstName.size() <= 100
+        && data.lastName is string && data.lastName.size() <= 100
+        && data.recipientType in ['parent', 'teacher', 'general']
+        && data.eventDate is string && data.eventDate.size() >= 1 && data.eventDate.size() <= 120
+        && data.eventTime is string && data.eventTime.size() >= 1 && data.eventTime.size() <= 120
+        && data.eventVenue is string && data.eventVenue.size() <= 120
+        && data.signOff is string && data.signOff.size() >= 1 && data.signOff.size() <= 120
+        && data.greetingPrefix is string && data.greetingPrefix.size() >= 1 && data.greetingPrefix.size() <= 80
+        && data.maximumPeople is int && data.maximumPeople == 2
+        && data.admittedCount is int && data.admittedCount >= 0 && data.admittedCount <= 2
+        && data.status in ['ACTIVE', 'REVOKED']
+        && (!('entryTimestamp' in data) || data.entryTimestamp == null || data.entryTimestamp is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGateTotal(data, uid) {
+      return data.keys().hasAll(['ownerUid', 'totalPeopleEntered', 'updatedAt'])
+        && data.keys().hasOnly(['ownerUid', 'totalPeopleEntered', 'updatedAt'])
+        && data.ownerUid is string && data.ownerUid == uid && isValidId(data.ownerUid)
+        && data.totalPeopleEntered is int && data.totalPeopleEntered >= 0 && data.totalPeopleEntered <= 50000
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && request.auth.uid == uid;
+      allow list: if false;
+      allow create: if isValidId(uid)
+        && isVerifiedUser()
+        && request.auth.uid == uid
+        && isValidUserAccount(incoming(), uid)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(uid)
+        && isVerifiedUser()
+        && request.auth.uid == uid
+        && isValidUserAccount(incoming(), uid)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'fullName', 'updatedAt'])
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /accountConfigs/{uid} {
+      allow get: if isValidId(uid) && isSignedIn() && request.auth.uid == uid;
+      allow list: if false;
+      allow create: if isValidId(uid)
+        && isVerifiedUser()
+        && request.auth.uid == uid
+        && isValidAccountConfig(incoming(), uid)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(uid)
+        && isVerifiedUser()
+        && request.auth.uid == uid
+        && isValidAccountConfig(incoming(), uid)
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /invitations/{invitationId} {
+      allow get: if isValidId(invitationId) && isSignedIn() && existing().ownerUid == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isValidId(invitationId)
+        && isVerifiedUser()
+        && incoming().ownerUid == request.auth.uid
+        && isValidInvitation(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(invitationId)
+        && isVerifiedUser()
+        && existing().ownerUid == request.auth.uid
+        && incoming().ownerUid == existing().ownerUid
+        && isValidInvitation(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'qrMode', 'eventDate', 'eventTime', 'eventVenue', 'emailedAt', 'updatedAt'])
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(invitationId) && isVerifiedUser() && existing().ownerUid == request.auth.uid;
+    }
+
+    match /passes/{passId} {
+      allow get: if isValidId(passId);
+      allow list: if isSignedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if isValidId(passId)
+        && isVerifiedUser()
+        && incoming().ownerUid == request.auth.uid
+        && isValidPass(incoming())
+        && existsAfter(/databases/$(database)/documents/invitations/$(incoming().invitationId))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(passId) && isValidPass(incoming()) && (
+        (
+          isVerifiedUser()
+          && existing().ownerUid == request.auth.uid
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().diff(existing()).affectedKeys().hasOnly(['admittedCount', 'entryTimestamp', 'status', 'eventDate', 'eventTime', 'eventVenue', 'updatedAt'])
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+        ) || (
+          existing().status == 'ACTIVE'
+          && existing().admittedCount == 0
+          && incoming().diff(existing()).affectedKeys().hasOnly(['admittedCount', 'entryTimestamp', 'updatedAt'])
+          && (incoming().admittedCount == 1 || incoming().admittedCount == 2)
+          && incoming().entryTimestamp == request.time
+          && incoming().updatedAt == request.time
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().invitationId == existing().invitationId
+          && incoming().uniqueCode == existing().uniqueCode
+          && incoming().firstName == existing().firstName
+          && incoming().lastName == existing().lastName
+          && incoming().recipientType == existing().recipientType
+          && incoming().maximumPeople == existing().maximumPeople
+          && incoming().status == existing().status
+          && incoming().createdAt == existing().createdAt
+        )
+      );
+      allow delete: if isValidId(passId) && isVerifiedUser() && existing().ownerUid == request.auth.uid;
+    }
+
+    match /gateTotals/{uid} {
+      allow get: if isValidId(uid);
+      allow list: if false;
+      allow create: if isValidId(uid)
+        && isValidGateTotal(incoming(), uid)
+        && incoming().updatedAt == request.time
+        && (
+          (isVerifiedUser() && request.auth.uid == uid) ||
+          (
+            exists(/databases/$(database)/documents/users/$(uid))
+            && incoming().totalPeopleEntered >= 1
+            && incoming().totalPeopleEntered <= 2
+          )
+        );
+      allow update: if isValidId(uid)
+        && isValidGateTotal(incoming(), uid)
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().diff(existing()).affectedKeys().hasOnly(['totalPeopleEntered', 'updatedAt'])
+        && incoming().updatedAt == request.time
+        && (
+          (isVerifiedUser() && request.auth.uid == uid) ||
+          (
+            incoming().totalPeopleEntered - existing().totalPeopleEntered >= -2
+            && incoming().totalPeopleEntered - existing().totalPeopleEntered <= 2
+          )
+        );
+      allow delete: if false;
+    }
+  }
+}

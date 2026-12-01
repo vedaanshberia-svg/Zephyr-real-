@@ -1,0 +1,8 @@
+{
+  "name": "Zephyr 2026 — Sanskriti The Gurukul",
+  "description": "Automated invitation generator, QR guest entry check-in, and attendance management system for Zephyr 2026.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
