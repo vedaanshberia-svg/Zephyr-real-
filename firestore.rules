@@ -61,6 +61,9 @@ service cloud.firestore {
           'noteTwo',
           'signOff',
           'checkinBaseUrlOverride',
+          'selectedClasses',
+          'defaultCardColor',
+          'dateColorSlotsJson',
           'updatedAt'
         ])
         && data.ownerUid is string && data.ownerUid == uid && isValidId(data.ownerUid)
@@ -73,6 +76,9 @@ service cloud.firestore {
         && data.noteTwo is string && data.noteTwo.size() <= 300
         && data.signOff is string && data.signOff.size() >= 1 && data.signOff.size() <= 120
         && data.checkinBaseUrlOverride is string && data.checkinBaseUrlOverride.size() <= 300
+        && (!('selectedClasses' in data) || (data.selectedClasses is string && data.selectedClasses.size() <= 120))
+        && (!('defaultCardColor' in data) || data.defaultCardColor in ['green', 'red', 'blue'])
+        && (!('dateColorSlotsJson' in data) || (data.dateColorSlotsJson is string && data.dateColorSlotsJson.size() <= 5000))
         && data.updatedAt is timestamp;
     }
 
@@ -108,6 +114,8 @@ service cloud.firestore {
           'eventDate',
           'eventTime',
           'eventVenue',
+          'studentClass',
+          'cardColor',
           'maximumPeople',
           'status',
           'emailedAt',
@@ -126,6 +134,8 @@ service cloud.firestore {
         && data.eventDate is string && data.eventDate.size() >= 1 && data.eventDate.size() <= 120
         && data.eventTime is string && data.eventTime.size() >= 1 && data.eventTime.size() <= 120
         && data.eventVenue is string && data.eventVenue.size() <= 120
+        && (!('studentClass' in data) || (data.studentClass is string && data.studentClass.size() <= 120))
+        && (!('cardColor' in data) || data.cardColor in ['green', 'red', 'blue'])
         && data.maximumPeople is int && data.maximumPeople == 2
         && data.status in ['ACTIVE', 'REVOKED']
         && (!('emailedAt' in data) || data.emailedAt == null || data.emailedAt is timestamp)
@@ -162,6 +172,8 @@ service cloud.firestore {
           'eventDate',
           'eventTime',
           'eventVenue',
+          'studentClass',
+          'cardColor',
           'signOff',
           'greetingPrefix',
           'maximumPeople',
@@ -180,6 +192,8 @@ service cloud.firestore {
         && data.eventDate is string && data.eventDate.size() >= 1 && data.eventDate.size() <= 120
         && data.eventTime is string && data.eventTime.size() >= 1 && data.eventTime.size() <= 120
         && data.eventVenue is string && data.eventVenue.size() <= 120
+        && (!('studentClass' in data) || (data.studentClass is string && data.studentClass.size() <= 120))
+        && (!('cardColor' in data) || data.cardColor in ['green', 'red', 'blue'])
         && data.signOff is string && data.signOff.size() >= 1 && data.signOff.size() <= 120
         && data.greetingPrefix is string && data.greetingPrefix.size() >= 1 && data.greetingPrefix.size() <= 80
         && data.maximumPeople is int && data.maximumPeople == 2
@@ -248,7 +262,7 @@ service cloud.firestore {
         && existing().ownerUid == request.auth.uid
         && incoming().ownerUid == existing().ownerUid
         && isValidInvitation(incoming())
-        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'qrMode', 'eventDate', 'eventTime', 'eventVenue', 'emailedAt', 'updatedAt'])
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'qrMode', 'eventDate', 'eventTime', 'eventVenue', 'studentClass', 'cardColor', 'emailedAt', 'updatedAt'])
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time;
       allow delete: if isValidId(invitationId) && isVerifiedUser() && existing().ownerUid == request.auth.uid;
@@ -269,7 +283,7 @@ service cloud.firestore {
           isVerifiedUser()
           && existing().ownerUid == request.auth.uid
           && incoming().ownerUid == existing().ownerUid
-          && incoming().diff(existing()).affectedKeys().hasOnly(['admittedCount', 'entryTimestamp', 'status', 'eventDate', 'eventTime', 'eventVenue', 'updatedAt'])
+          && incoming().diff(existing()).affectedKeys().hasOnly(['admittedCount', 'entryTimestamp', 'status', 'eventDate', 'eventTime', 'eventVenue', 'studentClass', 'cardColor', 'updatedAt'])
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
         ) || (

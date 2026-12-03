@@ -85,6 +85,18 @@
           "type": "string",
           "maxLength": 300
         },
+        "selectedClasses": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "defaultCardColor": {
+          "type": "string",
+          "enum": ["green", "red", "blue"]
+        },
+        "dateColorSlotsJson": {
+          "type": "string",
+          "maxLength": 5000
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time"
@@ -167,6 +179,14 @@
         "eventVenue": {
           "type": "string",
           "maxLength": 120
+        },
+        "studentClass": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "cardColor": {
+          "type": "string",
+          "enum": ["green", "red", "blue"]
         },
         "maximumPeople": {
           "type": "integer"
@@ -256,6 +276,14 @@
         "eventVenue": {
           "type": "string",
           "maxLength": 120
+        },
+        "studentClass": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "cardColor": {
+          "type": "string",
+          "enum": ["green", "red", "blue"]
         },
         "signOff": {
           "type": "string",

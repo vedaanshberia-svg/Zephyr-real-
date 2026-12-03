@@ -5,10 +5,12 @@ import {
   formatRecipientLeadLine,
   formatRecipientPage2Note,
   formatRecipientSalutationParts,
+  getInvitationCardPalette,
+  normalizeInvitationClass,
   RecipientType,
 } from './zephyrLogic';
 
-export const DEFAULT_SENDER_NAME = 'Vedaansh Beria';
+export const DEFAULT_SENDER_NAME = 'Zephyr 2026';
 
 export interface EmailInvitationTarget extends PrintableInvitation {
   id: string;
@@ -16,7 +18,7 @@ export interface EmailInvitationTarget extends PrintableInvitation {
   emailedAt?: string | null;
 }
 
-function composeInvitationOnlyContent(
+export function composeInvitationOnlyContent(
   invitation: EmailInvitationTarget,
   eventConfig: EventConfigData
 ) {
@@ -35,6 +37,10 @@ function composeInvitationOnlyContent(
   const page2Note = formatRecipientPage2Note(recipientType, fullName, eventConfig.signOff);
   const effectiveDate = (invitation.eventDate || eventConfig.eventDate).trim();
   const effectiveTime = (invitation.eventTime || eventConfig.eventTime).trim();
+  const effectiveClass = normalizeInvitationClass(
+    invitation.studentClass ?? eventConfig.selectedClasses ?? ''
+  );
+  const palette = getInvitationCardPalette(invitation.cardColor ?? eventConfig.defaultCardColor);
 
   const subject =
     recipientType === 'general'
@@ -48,6 +54,7 @@ function composeInvitationOnlyContent(
     '',
     `Date: ${effectiveDate}`,
     `Timing: ${effectiveTime}`,
+    ...(effectiveClass ? [`Class: ${effectiveClass}`] : []),
     `Unique ID: ${invitation.uniqueCode}`,
     '',
     page2Note,
@@ -57,10 +64,10 @@ function composeInvitationOnlyContent(
   ].join('\n');
 
   // HTML email body displays ONLY the exact 2-page invitation card as crisp framed inline images
-  const htmlBody = `<div style="margin:0;padding:18px 12px;background-color:#F6EDE3;text-align:center;">
+  const htmlBody = `<div style="margin:0;padding:18px 12px;background-color:${palette.emailWrapperBg};text-align:center;">
   <div style="max-width:680px;margin:0 auto;">
-    <img src="cid:zephyr-page-1" alt="Zephyr 2026 Invitation Page 1 — ${invitation.uniqueCode}" style="display:block;width:100%;max-width:680px;height:auto;margin:0 auto 18px auto;border:1px solid #E2CDB4;border-radius:6px;" />
-    <img src="cid:zephyr-page-2" alt="Zephyr 2026 Invitation Page 2 &amp; QR Pass — ${invitation.uniqueCode}" style="display:block;width:100%;max-width:680px;height:auto;margin:0 auto;border:1px solid #E2CDB4;border-radius:6px;" />
+    <img src="cid:zephyr-page-1" alt="Zephyr 2026 Invitation Page 1 — ${invitation.uniqueCode}" style="display:block;width:100%;max-width:680px;height:auto;margin:0 auto 18px auto;border:1px solid ${palette.emailCardBorder};border-radius:6px;" />
+    <img src="cid:zephyr-page-2" alt="Zephyr 2026 Invitation Page 2 &amp; QR Pass — ${invitation.uniqueCode}" style="display:block;width:100%;max-width:680px;height:auto;margin:0 auto;border:1px solid ${palette.emailCardBorder};border-radius:6px;" />
   </div>
 </div>`;
 
@@ -111,6 +118,7 @@ export async function sendInvitationViaGmail(params: {
   }
 
   const effectiveFromEmail = (senderEmail || '').trim();
+  const effectiveSenderName = (senderName || '').trim() || DEFAULT_SENDER_NAME;
   const { subject, textBody, htmlBody } = composeInvitationOnlyContent(
     invitation,
     eventConfig
@@ -122,7 +130,7 @@ export async function sendInvitationViaGmail(params: {
   const raw = buildGmailRawMessage({
     to: toEmail,
     from: effectiveFromEmail || undefined,
-    senderName: senderName || DEFAULT_SENDER_NAME,
+    senderName: effectiveSenderName,
     replyTo: replyTo?.trim() || undefined,
     subject,
     textBody,
@@ -190,3 +198,168 @@ export async function sendInvitationViaGmail(params: {
 
   return { ok: false, error: 'Gmail rate limit reached. Please resume remaining emails shortly.' };
 }
+
+export type EmailQueueRatePreset = 'safe' | 'balanced' | 'workspace_fast';
+
+export interface EmailQueueFailureClientRecord {
+  id: string;
+  uniqueCode: string;
+  to: string;
+  error: string;
+  retryable: boolean;
+  attempts: number;
+}
+
+export interface EmailQueueJobClientSnapshot {
+  jobId: string;
+  status:
+    | 'queued'
+    | 'running'
+    | 'paused'
+    | 'cooling_down'
+    | 'auth_required'
+    | 'quota_paused'
+    | 'completed'
+    | 'cancelled';
+  senderEmail: string;
+  senderName: string;
+  ratePreset: EmailQueueRatePreset;
+  batchSize: number;
+  totalExpected: number;
+  enqueuedCount: number;
+  inputFinalized: boolean;
+  pendingCount: number;
+  processedCount: number;
+  sentCount: number;
+  failedCount: number;
+  currentBatch: number;
+  totalBatches: number;
+  currentRecipient: string;
+  lastError: string;
+  cooldownUntil: number | null;
+  newSentIds?: string[];
+  nextSentCursor?: number;
+  failures: EmailQueueFailureClientRecord[];
+}
+
+export async function createServerEmailQueueJob(params: {
+  accessToken: string;
+  senderEmail: string;
+  senderName: string;
+  replyTo?: string;
+  totalExpected: number;
+  ratePreset: EmailQueueRatePreset;
+}): Promise<EmailQueueJobClientSnapshot> {
+  const res = await fetch('/api/email-queue/jobs', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${params.accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      senderEmail: params.senderEmail,
+      senderName: params.senderName,
+      replyTo: params.replyTo,
+      totalExpected: params.totalExpected,
+      ratePreset: params.ratePreset,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.job) {
+    throw new Error(data?.error || 'Could not initialize background Gmail queue job.');
+  }
+  return data.job as EmailQueueJobClientSnapshot;
+}
+
+export async function enqueueServerEmailQueueItems(params: {
+  jobId: string;
+  items: Array<{
+    id: string;
+    uniqueCode: string;
+    to: string;
+    subject: string;
+    textBody: string;
+    htmlBody: string;
+    page1Base64: string;
+    page2Base64: string;
+  }>;
+  finalize?: boolean;
+}): Promise<EmailQueueJobClientSnapshot> {
+  const res = await fetch(`/api/email-queue/jobs/${encodeURIComponent(params.jobId)}/items`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      items: params.items,
+      finalize: Boolean(params.finalize),
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.job) {
+    throw new Error(data?.error || 'Could not queue email batch.');
+  }
+  return data.job as EmailQueueJobClientSnapshot;
+}
+
+export async function finalizeServerEmailQueueJob(
+  jobId: string
+): Promise<EmailQueueJobClientSnapshot> {
+  const res = await fetch(`/api/email-queue/jobs/${encodeURIComponent(jobId)}/finalize`, {
+    method: 'POST',
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.job) {
+    throw new Error(data?.error || 'Could not finalize email queue.');
+  }
+  return data.job as EmailQueueJobClientSnapshot;
+}
+
+export async function fetchServerEmailQueueStatus(
+  jobId: string,
+  sentSince = 0
+): Promise<EmailQueueJobClientSnapshot> {
+  const res = await fetch(
+    `/api/email-queue/jobs/${encodeURIComponent(jobId)}?sentSince=${Math.max(0, sentSince)}`
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.job) {
+    throw new Error(data?.error || 'Could not read email queue status.');
+  }
+  return data.job as EmailQueueJobClientSnapshot;
+}
+
+export async function controlServerEmailQueueJob(
+  jobId: string,
+  action: 'pause' | 'resume' | 'retry-failed' | 'cancel'
+): Promise<EmailQueueJobClientSnapshot> {
+  const res = await fetch(`/api/email-queue/jobs/${encodeURIComponent(jobId)}/${action}`, {
+    method: 'POST',
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.job) {
+    throw new Error(data?.error || `Could not ${action} email queue.`);
+  }
+  return data.job as EmailQueueJobClientSnapshot;
+}
+
+export async function refreshServerEmailQueueToken(params: {
+  jobId: string;
+  accessToken: string;
+  senderEmail?: string;
+}): Promise<EmailQueueJobClientSnapshot> {
+  const res = await fetch(`/api/email-queue/jobs/${encodeURIComponent(params.jobId)}/token`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${params.accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      senderEmail: params.senderEmail,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data?.job) {
+    throw new Error(data?.error || 'Could not refresh Gmail token for queue job.');
+  }
+  return data.job as EmailQueueJobClientSnapshot;
+}
+

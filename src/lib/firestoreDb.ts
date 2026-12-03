@@ -16,18 +16,25 @@ import {
 import { auth, db } from './firebase';
 import {
   buildInvitationCodeForRecipient,
+  DateColorSlotSchedule,
+  DEFAULT_DATE_COLOR_SLOTS,
   DEFAULT_EVENT_CONFIG,
   EventConfigData,
   formatDisplayVenue,
   getAdmissionState,
+  InvitationCardColor,
   isValidEmailAddress,
+  mergeDateColorSlots,
+  normalizeCardColor,
   normalizeGuestEmail,
+  normalizeInvitationClass,
   normalizePublicOrigin,
   normalizeRecipientType,
   QrLinkMode,
   RealtimeAttendanceRecord,
   RecipientType,
   resolveInvitationQrTarget,
+  serializeDateColorSlots,
 } from './zephyrLogic';
 
 export enum OperationType {
@@ -92,6 +99,8 @@ export interface InvitationRecord {
   guestEmail: string;
   recipientType: RecipientType;
   qrMode: QrLinkMode;
+  studentClass: string;
+  cardColor: InvitationCardColor;
   eventDate: string;
   eventTime: string;
   eventVenue: string;
@@ -110,6 +119,8 @@ export interface PublicGatePass {
   firstName: string;
   lastName: string;
   recipientType: RecipientType;
+  studentClass: string;
+  cardColor: InvitationCardColor;
   eventDate: string;
   eventTime: string;
   eventVenue: string;
@@ -125,6 +136,7 @@ export interface BulkGuestInput {
   firstName: string;
   lastName: string;
   email?: string;
+  studentClass?: string;
 }
 
 const TOKEN_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789_-';
@@ -240,11 +252,17 @@ export async function syncUserAndConfig(firebaseUser: User): Promise<EventConfig
         noteTwo: DEFAULT_EVENT_CONFIG.noteTwo,
         signOff: DEFAULT_EVENT_CONFIG.signOff,
         checkinBaseUrlOverride: '',
+        selectedClasses: '',
+        defaultCardColor: 'green',
+        dateColorSlotsJson: serializeDateColorSlots(DEFAULT_DATE_COLOR_SLOTS),
         updatedAt: serverTimestamp(),
       };
       await setDoc(cfgRef, initial);
       void syncOwnerGateTotal(uid).catch(() => {});
-      return { ...DEFAULT_EVENT_CONFIG };
+      return {
+        ...DEFAULT_EVENT_CONFIG,
+        dateColorSlots: mergeDateColorSlots(DEFAULT_DATE_COLOR_SLOTS),
+      };
     }
     void syncOwnerGateTotal(uid).catch(() => {});
     const data = existingCfg.data() || {};
@@ -257,7 +275,11 @@ export async function syncUserAndConfig(firebaseUser: User): Promise<EventConfig
       noteOne: String(data.noteOne || ''),
       noteTwo: String(data.noteTwo || ''),
       signOff: String(data.signOff || DEFAULT_EVENT_CONFIG.signOff),
-      selectedClasses: '',
+      selectedClasses: normalizeInvitationClass(String(data.selectedClasses || '')),
+      defaultCardColor: normalizeCardColor(String(data.defaultCardColor || 'green')),
+      dateColorSlots: mergeDateColorSlots(
+        typeof data.dateColorSlotsJson === 'string' ? data.dateColorSlotsJson : null
+      ),
       setupCompleted: true,
     };
   } catch (err) {
@@ -283,7 +305,12 @@ export async function getOwnerEventConfig(uid: string): Promise<EventConfigData>
   const path = `accountConfigs/${uid}`;
   try {
     const snap = await getDoc(doc(db, 'accountConfigs', uid));
-    if (!snap.exists()) return { ...DEFAULT_EVENT_CONFIG };
+    if (!snap.exists()) {
+      return {
+        ...DEFAULT_EVENT_CONFIG,
+        dateColorSlots: mergeDateColorSlots(DEFAULT_DATE_COLOR_SLOTS),
+      };
+    }
     const data = snap.data() || {};
     return {
       greetingPrefix: String(data.greetingPrefix || DEFAULT_EVENT_CONFIG.greetingPrefix),
@@ -294,7 +321,11 @@ export async function getOwnerEventConfig(uid: string): Promise<EventConfigData>
       noteOne: String(data.noteOne || ''),
       noteTwo: String(data.noteTwo || ''),
       signOff: String(data.signOff || DEFAULT_EVENT_CONFIG.signOff),
-      selectedClasses: '',
+      selectedClasses: normalizeInvitationClass(String(data.selectedClasses || '')),
+      defaultCardColor: normalizeCardColor(String(data.defaultCardColor || 'green')),
+      dateColorSlots: mergeDateColorSlots(
+        typeof data.dateColorSlotsJson === 'string' ? data.dateColorSlotsJson : null
+      ),
       setupCompleted: true,
     };
   } catch (err) {
@@ -331,7 +362,10 @@ export async function updateOwnerCheckinBaseUrl(uid: string, rawUrl: string): Pr
 export async function updateOwnerScheduleDefaults(
   uid: string,
   eventDate: string,
-  eventTime: string
+  eventTime: string,
+  selectedClasses?: string,
+  defaultCardColor?: InvitationCardColor,
+  dateColorSlots?: DateColorSlotSchedule
 ): Promise<void> {
   const path = `accountConfigs/${uid}`;
   try {
@@ -339,6 +373,30 @@ export async function updateOwnerScheduleDefaults(
       eventDate: eventDate.trim() || DEFAULT_EVENT_CONFIG.eventDate,
       eventTime: eventTime.trim() || DEFAULT_EVENT_CONFIG.eventTime,
       eventVenue: '',
+      ...(selectedClasses !== undefined
+        ? { selectedClasses: normalizeInvitationClass(selectedClasses) }
+        : {}),
+      ...(defaultCardColor !== undefined
+        ? { defaultCardColor: normalizeCardColor(defaultCardColor) }
+        : {}),
+      ...(dateColorSlots !== undefined
+        ? { dateColorSlotsJson: serializeDateColorSlots(dateColorSlots) }
+        : {}),
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, path);
+  }
+}
+
+export async function updateOwnerDateColorSlots(
+  uid: string,
+  dateColorSlots: DateColorSlotSchedule
+): Promise<void> {
+  const path = `accountConfigs/${uid}`;
+  try {
+    await updateDoc(doc(db, 'accountConfigs', uid), {
+      dateColorSlotsJson: serializeDateColorSlots(dateColorSlots),
       updatedAt: serverTimestamp(),
     });
   } catch (err) {
@@ -399,6 +457,8 @@ export async function listOwnerInvitations(
       guestEmail,
       recipientType: normalizeRecipientType(String(data.recipientType || 'parent')),
       qrMode,
+      studentClass: normalizeInvitationClass(String(data.studentClass || '')),
+      cardColor: normalizeCardColor(String(data.cardColor || 'green')),
       eventDate: String(data.eventDate || DEFAULT_EVENT_CONFIG.eventDate),
       eventTime: String(data.eventTime || DEFAULT_EVENT_CONFIG.eventTime),
       eventVenue: formatDisplayVenue(String(data.eventVenue || '')),
@@ -423,6 +483,9 @@ export async function createSingleInvitation(params: {
   guestEmail: string;
   recipientType: RecipientType;
   qrMode: QrLinkMode;
+  studentClass?: string;
+  defaultClasses?: string;
+  cardColor?: InvitationCardColor;
   eventDate: string;
   eventTime: string;
   eventConfig: EventConfigData;
@@ -437,7 +500,6 @@ export async function createSingleInvitation(params: {
   const {
     uid,
     recipientType,
-    qrMode,
     eventDate,
     eventTime,
     eventConfig,
@@ -454,6 +516,13 @@ export async function createSingleInvitation(params: {
   const cleanEmail = rawEmail && isValidEmailAddress(rawEmail) ? normalizeGuestEmail(rawEmail) : '';
   const cleanDate = eventDate.trim() || eventConfig.eventDate || DEFAULT_EVENT_CONFIG.eventDate;
   const cleanTime = eventTime.trim() || eventConfig.eventTime || DEFAULT_EVENT_CONFIG.eventTime;
+  const cleanClass = normalizeInvitationClass(
+    params.studentClass ?? params.defaultClasses ?? eventConfig.selectedClasses ?? ''
+  );
+  const cleanDefaultClasses = normalizeInvitationClass(
+    params.defaultClasses ?? eventConfig.selectedClasses ?? ''
+  );
+  const cleanColor = normalizeCardColor(params.cardColor ?? eventConfig.defaultCardColor ?? 'green');
   const effectiveQrMode: QrLinkMode = 'checkin';
 
   if (!cleanFirst) {
@@ -500,6 +569,8 @@ export async function createSingleInvitation(params: {
       guestEmail: cleanEmail.slice(0, 200),
       recipientType: cleanType,
       qrMode: effectiveQrMode,
+      studentClass: cleanClass,
+      cardColor: cleanColor,
       eventDate: cleanDate.slice(0, 120),
       eventTime: cleanTime.slice(0, 120),
       eventVenue: '',
@@ -515,6 +586,8 @@ export async function createSingleInvitation(params: {
       firstName: cleanFirst.slice(0, 100),
       lastName: cleanLast.slice(0, 100),
       recipientType: cleanType,
+      studentClass: cleanClass,
+      cardColor: cleanColor,
       eventDate: cleanDate.slice(0, 120),
       eventTime: cleanTime.slice(0, 120),
       eventVenue: '',
@@ -532,7 +605,7 @@ export async function createSingleInvitation(params: {
     handleFirestoreError(err, OperationType.WRITE, `invitations/${invitationId}`);
   }
 
-  await updateOwnerScheduleDefaults(uid, cleanDate, cleanTime).catch(() => {});
+  await updateOwnerScheduleDefaults(uid, cleanDate, cleanTime, cleanDefaultClasses, cleanColor).catch(() => {});
 
   const checkinUrl = resolveInvitationQrTarget({
     qrMode: effectiveQrMode,
@@ -554,6 +627,8 @@ export async function createSingleInvitation(params: {
       guestEmail: cleanEmail.slice(0, 200),
       recipientType: cleanType,
       qrMode: effectiveQrMode,
+      studentClass: cleanClass,
+      cardColor: cleanColor,
       eventDate: cleanDate.slice(0, 120),
       eventTime: cleanTime.slice(0, 120),
       eventVenue: '',
@@ -573,6 +648,8 @@ export async function createBulkInvitations(params: {
   guests: BulkGuestInput[];
   recipientType: RecipientType;
   qrMode: QrLinkMode;
+  defaultClasses?: string;
+  cardColor?: InvitationCardColor;
   eventDate: string;
   eventTime: string;
   skipDuplicates: boolean;
@@ -580,6 +657,7 @@ export async function createBulkInvitations(params: {
   existingInvitations: InvitationRecord[];
   browserOrigin?: string;
   customCheckinBaseUrl?: string;
+  onProgress?: (committed: number, total: number) => void;
 }): Promise<{
   created: InvitationRecord[];
   skippedCount: number;
@@ -588,7 +666,6 @@ export async function createBulkInvitations(params: {
     uid,
     guests,
     recipientType,
-    qrMode,
     eventDate,
     eventTime,
     skipDuplicates,
@@ -601,6 +678,10 @@ export async function createBulkInvitations(params: {
   const cleanType = normalizeRecipientType(recipientType);
   const cleanDate = (eventDate.trim() || eventConfig.eventDate || DEFAULT_EVENT_CONFIG.eventDate).slice(0, 120);
   const cleanTime = (eventTime.trim() || eventConfig.eventTime || DEFAULT_EVENT_CONFIG.eventTime).slice(0, 120);
+  const cleanDefaultClass = normalizeInvitationClass(
+    params.defaultClasses ?? eventConfig.selectedClasses ?? ''
+  );
+  const cleanColor = normalizeCardColor(params.cardColor ?? eventConfig.defaultCardColor ?? 'green');
   const cleanSignOff = (eventConfig.signOff || DEFAULT_EVENT_CONFIG.signOff).slice(0, 120);
   const cleanPrefix = (eventConfig.greetingPrefix || DEFAULT_EVENT_CONFIG.greetingPrefix).slice(0, 80);
   const baseOrigin = buildEffectivePublicOrigin(browserOrigin, customCheckinBaseUrl);
@@ -624,6 +705,7 @@ export async function createBulkInvitations(params: {
     firstName: string;
     lastName: string;
     guestEmail: string;
+    studentClass: string;
     qrMode: QrLinkMode;
   }
 
@@ -636,6 +718,7 @@ export async function createBulkInvitations(params: {
     const lastName = (g.lastName || '').trim().replace(/\s+/g, ' ');
     const rawEmail = (g.email || '').trim();
     const guestEmail = rawEmail && isValidEmailAddress(rawEmail) ? normalizeGuestEmail(rawEmail) : '';
+    const studentClass = normalizeInvitationClass(g.studentClass || cleanDefaultClass);
 
     if (!firstName) {
       skippedCount++;
@@ -673,6 +756,7 @@ export async function createBulkInvitations(params: {
       firstName: firstName.slice(0, 100),
       lastName: lastName.slice(0, 100),
       guestEmail: guestEmail.slice(0, 200),
+      studentClass,
       qrMode: 'checkin',
     });
   }
@@ -692,6 +776,8 @@ export async function createBulkInvitations(params: {
         guestEmail: row.guestEmail,
         recipientType: cleanType,
         qrMode: row.qrMode,
+        studentClass: row.studentClass,
+        cardColor: cleanColor,
         eventDate: cleanDate,
         eventTime: cleanTime,
         eventVenue: '',
@@ -707,6 +793,8 @@ export async function createBulkInvitations(params: {
         firstName: row.firstName,
         lastName: row.lastName,
         recipientType: cleanType,
+        studentClass: row.studentClass,
+        cardColor: cleanColor,
         eventDate: cleanDate,
         eventTime: cleanTime,
         eventVenue: '',
@@ -722,12 +810,13 @@ export async function createBulkInvitations(params: {
     }
     try {
       await batch.commit();
+      params.onProgress?.(Math.min(i + chunk.length, prepared.length), prepared.length);
     } catch (err) {
       handleFirestoreError(err, OperationType.WRITE, 'invitations');
     }
   }
 
-  await updateOwnerScheduleDefaults(uid, cleanDate, cleanTime).catch(() => {});
+  await updateOwnerScheduleDefaults(uid, cleanDate, cleanTime, cleanDefaultClass, cleanColor).catch(() => {});
 
   const nowIso = new Date().toISOString();
   const created: InvitationRecord[] = prepared.map((row) => ({
@@ -740,6 +829,8 @@ export async function createBulkInvitations(params: {
     guestEmail: row.guestEmail,
     recipientType: cleanType,
     qrMode: row.qrMode,
+    studentClass: row.studentClass,
+    cardColor: cleanColor,
     eventDate: cleanDate,
     eventTime: cleanTime,
     eventVenue: '',
@@ -782,30 +873,58 @@ export async function updateInvitationStatus(
   }
 }
 
-export async function updateInvitationDateTime(
+export async function updateInvitationDetails(
   invitationId: string,
   passId: string,
-  eventDate: string,
-  eventTime: string
+  updates: {
+    eventDate?: string;
+    eventTime?: string;
+    studentClass?: string;
+    cardColor?: InvitationCardColor;
+  }
 ): Promise<void> {
-  const cleanDate = eventDate.trim().slice(0, 120);
-  const cleanTime = eventTime.trim().slice(0, 120);
+  const payload: Record<string, unknown> = {
+    updatedAt: serverTimestamp(),
+  };
+  if (updates.eventDate !== undefined && updates.eventDate.trim()) {
+    payload.eventDate = updates.eventDate.trim().slice(0, 120);
+  }
+  if (updates.eventTime !== undefined && updates.eventTime.trim()) {
+    payload.eventTime = updates.eventTime.trim().slice(0, 120);
+  }
+  if (updates.studentClass !== undefined) {
+    payload.studentClass = normalizeInvitationClass(updates.studentClass);
+  }
+  if (updates.cardColor !== undefined) {
+    payload.cardColor = normalizeCardColor(updates.cardColor);
+  }
+
   try {
     const batch = writeBatch(db);
-    batch.update(doc(db, 'invitations', invitationId), {
-      eventDate: cleanDate,
-      ...(cleanTime ? { eventTime: cleanTime } : {}),
-      updatedAt: serverTimestamp(),
-    });
-    batch.update(doc(db, 'passes', passId), {
-      eventDate: cleanDate,
-      ...(cleanTime ? { eventTime: cleanTime } : {}),
-      updatedAt: serverTimestamp(),
-    });
+    batch.update(doc(db, 'invitations', invitationId), payload);
+    if (passId) {
+      batch.update(doc(db, 'passes', passId), payload);
+    }
     await batch.commit();
   } catch (err) {
     handleFirestoreError(err, OperationType.UPDATE, `invitations/${invitationId}`);
   }
+}
+
+export async function updateInvitationDateTime(
+  invitationId: string,
+  passId: string,
+  eventDate: string,
+  eventTime: string,
+  studentClass?: string,
+  cardColor?: InvitationCardColor
+): Promise<void> {
+  await updateInvitationDetails(invitationId, passId, {
+    eventDate,
+    ...(eventTime.trim() ? { eventTime } : {}),
+    ...(studentClass !== undefined ? { studentClass } : {}),
+    ...(cardColor !== undefined ? { cardColor } : {}),
+  });
 }
 
 export async function deleteInvitationPair(invitationId: string, passId: string): Promise<void> {
@@ -894,6 +1013,7 @@ export interface AttendancePassOption {
   uniqueCode: string;
   firstName: string;
   lastName: string;
+  cardColor: InvitationCardColor;
   eventDate?: string;
   eventTime?: string;
   admittedCount: number;
@@ -927,6 +1047,8 @@ export function subscribeOwnerPasses(
         const uniqueCode = String(d.uniqueCode || '');
         const firstName = String(d.firstName || '');
         const lastName = String(d.lastName || '');
+        const studentClass = normalizeInvitationClass(String(d.studentClass || ''));
+        const cardColor = normalizeCardColor(String(d.cardColor || 'green'));
         const eventDate = String(d.eventDate || '');
         const eventTime = String(d.eventTime || '');
         const admission = getAdmissionState(maximumPeople, admittedCount, status);
@@ -937,6 +1059,7 @@ export function subscribeOwnerPasses(
             uniqueCode,
             firstName,
             lastName,
+            cardColor,
             eventDate,
             eventTime,
             admittedCount,
@@ -950,6 +1073,8 @@ export function subscribeOwnerPasses(
           uniqueCode,
           firstName,
           lastName,
+          studentClass,
+          cardColor,
           eventDate,
           eventTime,
           maximumPeople,
@@ -1061,6 +1186,8 @@ export async function getPublicPassByToken(
       firstName: String(d.firstName || ''),
       lastName: String(d.lastName || ''),
       recipientType: normalizeRecipientType(String(d.recipientType || 'parent')),
+      studentClass: normalizeInvitationClass(String(d.studentClass || '')),
+      cardColor: normalizeCardColor(String(d.cardColor || 'green')),
       eventDate: String(d.eventDate || DEFAULT_EVENT_CONFIG.eventDate),
       eventTime: String(d.eventTime || DEFAULT_EVENT_CONFIG.eventTime),
       eventVenue: formatDisplayVenue(String(d.eventVenue || '')),
@@ -1096,6 +1223,8 @@ export async function recordGatePassEntry(
       firstName: String(d.firstName || ''),
       lastName: String(d.lastName || ''),
       recipientType: normalizeRecipientType(String(d.recipientType || 'parent')),
+      studentClass: normalizeInvitationClass(String(d.studentClass || '')),
+      cardColor: normalizeCardColor(String(d.cardColor || 'green')),
       eventDate: String(d.eventDate || DEFAULT_EVENT_CONFIG.eventDate),
       eventTime: String(d.eventTime || DEFAULT_EVENT_CONFIG.eventTime),
       eventVenue: formatDisplayVenue(String(d.eventVenue || '')),

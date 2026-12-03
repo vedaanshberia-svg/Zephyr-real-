@@ -9,6 +9,11 @@ import {
   formatRecipientPage2Note,
   formatRecipientPassHeading,
   formatRecipientSalutationParts,
+  getInvitationCardPalette,
+  InvitationCardColor,
+  InvitationCardPalette,
+  normalizeCardColor,
+  normalizeInvitationClass,
   QR_PASS_SCAN_NOTE,
   RecipientType,
   ZEPHYR_LOGO_IMAGE_PATH,
@@ -22,6 +27,7 @@ export interface PrintableInvitation {
   recipientType?: RecipientType;
   qrMode?: 'checkin' | 'mailto';
   studentClass?: string;
+  cardColor?: InvitationCardColor;
   eventDate?: string;
   eventTime?: string;
   eventVenue?: string;
@@ -101,14 +107,15 @@ function drawBotanicalSpray(
   originX: number,
   originY: number,
   scaleX: number,
-  scaleY: number
+  scaleY: number,
+  palette: InvitationCardPalette
 ) {
   ctx.save();
   ctx.translate(originX, originY);
   ctx.scale(scaleX, scaleY);
 
-  // Delicate curved champagne gold stems
-  ctx.strokeStyle = 'rgba(207, 168, 102, 0.75)';
+  // Delicate curved pastel stems
+  ctx.strokeStyle = palette.stemStroke;
   ctx.lineWidth = 2.4;
   ctx.beginPath();
   ctx.moveTo(-20, 40);
@@ -120,21 +127,21 @@ function drawBotanicalSpray(
   ctx.bezierCurveTo(95, 45, 190, 55, 290, 20);
   ctx.stroke();
 
-  // Pastel sage & mint leaves
-  drawLeaf(ctx, 55, 30, 125, 34, 0.95, 'rgba(116, 163, 140, 0.82)', 'rgba(255, 250, 244, 0.5)');
-  drawLeaf(ctx, 115, 72, 138, 36, 1.32, 'rgba(144, 184, 164, 0.80)', 'rgba(255, 250, 244, 0.5)');
-  drawLeaf(ctx, 175, 115, 118, 30, 1.05, 'rgba(98, 148, 126, 0.80)', 'rgba(255, 250, 244, 0.5)');
-  drawLeaf(ctx, 45, 110, 130, 32, 1.68, 'rgba(162, 198, 180, 0.72)', 'rgba(255, 250, 244, 0.45)');
+  // Primary pastel leaves
+  drawLeaf(ctx, 55, 30, 125, 34, 0.95, palette.leaves[0], palette.veinColor);
+  drawLeaf(ctx, 115, 72, 138, 36, 1.32, palette.leaves[1], palette.veinColor);
+  drawLeaf(ctx, 175, 115, 118, 30, 1.05, palette.leaves[2], palette.veinColor);
+  drawLeaf(ctx, 45, 110, 130, 32, 1.68, palette.leaves[3], palette.veinColor);
 
-  // Pastel peach & buttercream leaves
-  drawLeaf(ctx, 25, 155, 135, 34, 1.98, 'rgba(227, 161, 118, 0.82)', 'rgba(255, 250, 244, 0.5)');
-  drawLeaf(ctx, 88, 185, 108, 28, 1.65, 'rgba(235, 191, 128, 0.76)', 'rgba(255, 250, 244, 0.5)');
-  drawLeaf(ctx, 145, 35, 95, 24, 0.72, 'rgba(226, 176, 126, 0.72)', 'rgba(255, 250, 244, 0.45)');
+  // Companion pastel accent leaves
+  drawLeaf(ctx, 25, 155, 135, 34, 1.98, palette.leaves[4], palette.veinColor);
+  drawLeaf(ctx, 88, 185, 108, 28, 1.65, palette.leaves[5], palette.veinColor);
+  drawLeaf(ctx, 145, 35, 95, 24, 0.72, palette.leaves[6], palette.veinColor);
 
-  // Small gold stars
-  drawFourPointStar(ctx, 195, 145, 12, 3.2, '#CFA052');
-  drawFourPointStar(ctx, 228, 172, 8, 2.2, '#CFA052');
-  drawFourPointStar(ctx, 168, 190, 6.5, 1.8, '#CFA052');
+  // Small accent stars
+  drawFourPointStar(ctx, 195, 145, 12, 3.2, palette.starColor);
+  drawFourPointStar(ctx, 228, 172, 8, 2.2, palette.starColor);
+  drawFourPointStar(ctx, 168, 190, 6.5, 1.8, palette.starColor);
 
   ctx.restore();
 }
@@ -143,34 +150,32 @@ function drawZephyrEmblem(
   ctx: CanvasRenderingContext2D,
   cx: number,
   cy: number,
-  scale = 1
+  scale = 1,
+  palette: InvitationCardPalette = getInvitationCardPalette('green')
 ) {
   ctx.save();
   ctx.translate(cx, cy);
   ctx.scale(scale, scale);
 
-  // Left pastel sage 3-leaf wing
   const leftLeaves = [
-    { angle: -1.18, len: 74, w: 18, color: '#74B09D', x: -24, y: -12 },
-    { angle: -1.52, len: 86, w: 20, color: '#5D9B88', x: -26, y: 0 },
-    { angle: -1.88, len: 70, w: 17, color: '#88BFB0', x: -22, y: 12 },
+    { angle: -1.18, len: 74, w: 18, color: palette.leaves[0], x: -24, y: -12 },
+    { angle: -1.52, len: 86, w: 20, color: palette.leaves[2], x: -26, y: 0 },
+    { angle: -1.88, len: 70, w: 17, color: palette.leaves[1], x: -22, y: 12 },
   ];
   for (const lf of leftLeaves) {
     drawLeaf(ctx, lf.x, lf.y, lf.len, lf.w, lf.angle, lf.color, 'rgba(255,255,255,0.4)');
   }
 
-  // Right pastel sage 3-leaf wing
   const rightLeaves = [
-    { angle: 1.18, len: 74, w: 18, color: '#74B09D', x: 24, y: -12 },
-    { angle: 1.52, len: 86, w: 20, color: '#5D9B88', x: 26, y: 0 },
-    { angle: 1.88, len: 70, w: 17, color: '#88BFB0', x: 22, y: 12 },
+    { angle: 1.18, len: 74, w: 18, color: palette.leaves[0], x: 24, y: -12 },
+    { angle: 1.52, len: 86, w: 20, color: palette.leaves[2], x: 26, y: 0 },
+    { angle: 1.88, len: 70, w: 17, color: palette.leaves[1], x: 22, y: 12 },
   ];
   for (const lf of rightLeaves) {
     drawLeaf(ctx, lf.x, lf.y, lf.len, lf.w, lf.angle, lf.color, 'rgba(255,255,255,0.4)');
   }
 
-  // Center stylized golden/terracotta mask emblem
-  ctx.fillStyle = '#E6B668';
+  ctx.fillStyle = palette.frameOuter;
   ctx.beginPath();
   ctx.moveTo(0, -28);
   ctx.bezierCurveTo(28, -28, 34, -8, 25, 18);
@@ -180,7 +185,7 @@ function drawZephyrEmblem(
   ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = '#C97F4E';
+  ctx.fillStyle = palette.triptychHeaderText;
   ctx.beginPath();
   ctx.moveTo(0, -26);
   ctx.bezierCurveTo(15, -20, 14, 0, 0, 14);
@@ -188,19 +193,12 @@ function drawZephyrEmblem(
   ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = '#FDF7F0';
+  ctx.fillStyle = palette.cardGradient[0];
   ctx.beginPath();
   ctx.ellipse(-13, -4, 7.5, 4, -0.25, 0, Math.PI * 2);
   ctx.fill();
   ctx.beginPath();
   ctx.ellipse(13, -4, 7.5, 4, 0.25, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = '#D58C5A';
-  ctx.beginPath();
-  ctx.moveTo(-10, 22);
-  ctx.quadraticCurveTo(0, 32, 10, 22);
-  ctx.quadraticCurveTo(0, 26, -10, 22);
   ctx.fill();
 
   ctx.restore();
@@ -301,9 +299,15 @@ function drawTruncatedText(
   ctx.fillText(`${clipped}…`, x, y);
 }
 
-function drawDividerWithStar(ctx: CanvasRenderingContext2D, cx: number, y: number, halfWidth: number) {
+function drawDividerWithStar(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  y: number,
+  halfWidth: number,
+  palette: InvitationCardPalette
+) {
   ctx.save();
-  ctx.strokeStyle = 'rgba(207, 168, 102, 0.78)';
+  ctx.strokeStyle = palette.dividerLine;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(cx - halfWidth, y);
@@ -311,14 +315,14 @@ function drawDividerWithStar(ctx: CanvasRenderingContext2D, cx: number, y: numbe
   ctx.moveTo(cx + 24, y);
   ctx.lineTo(cx + halfWidth, y);
   ctx.stroke();
-  drawFourPointStar(ctx, cx, y, 16, 4.5, '#CFA052');
+  drawFourPointStar(ctx, cx, y, 16, 4.5, palette.starColor);
   ctx.restore();
 }
 
-function drawCalendarIcon(ctx: CanvasRenderingContext2D, cx: number, cy: number) {
+function drawCalendarIcon(ctx: CanvasRenderingContext2D, cx: number, cy: number, color: string) {
   ctx.save();
-  ctx.fillStyle = '#4A7C66';
-  ctx.strokeStyle = '#4A7C66';
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
   ctx.lineWidth = 2.6;
   drawRoundedRect(ctx, cx - 17, cy - 15, 34, 32, 4);
   ctx.stroke();
@@ -333,9 +337,9 @@ function drawCalendarIcon(ctx: CanvasRenderingContext2D, cx: number, cy: number)
   ctx.restore();
 }
 
-function drawClockIcon(ctx: CanvasRenderingContext2D, cx: number, cy: number) {
+function drawClockIcon(ctx: CanvasRenderingContext2D, cx: number, cy: number, color: string) {
   ctx.save();
-  ctx.strokeStyle = '#B47353';
+  ctx.strokeStyle = color;
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.arc(cx, cy, 18, 0, Math.PI * 2);
@@ -348,37 +352,76 @@ function drawClockIcon(ctx: CanvasRenderingContext2D, cx: number, cy: number) {
   ctx.restore();
 }
 
-function drawPinIcon(ctx: CanvasRenderingContext2D, cx: number, cy: number) {
+function drawClassIcon(ctx: CanvasRenderingContext2D, cx: number, cy: number, color: string) {
   ctx.save();
-  ctx.fillStyle = '#756594';
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = 2.6;
+  // Mortarboard diamond top
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - 15);
+  ctx.lineTo(cx + 20, cy - 4);
+  ctx.lineTo(cx, cy + 7);
+  ctx.lineTo(cx - 20, cy - 4);
+  ctx.closePath();
+  ctx.fill();
+  // Cap base
+  ctx.beginPath();
+  ctx.moveTo(cx - 12, cy + 2);
+  ctx.lineTo(cx - 12, cy + 12);
+  ctx.quadraticCurveTo(cx, cy + 18, cx + 12, cy + 12);
+  ctx.lineTo(cx + 12, cy + 2);
+  ctx.stroke();
+  // Tassel
+  ctx.beginPath();
+  ctx.moveTo(cx + 18, cy - 3);
+  ctx.lineTo(cx + 18, cy + 12);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawPinIcon(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  color: string,
+  holeBg: string
+) {
+  ctx.save();
+  ctx.fillStyle = color;
   ctx.beginPath();
   ctx.moveTo(cx, cy + 19);
   ctx.bezierCurveTo(cx - 15, cy + 4, cx - 16, cy - 16, cx, cy - 18);
   ctx.bezierCurveTo(cx + 16, cy - 16, cx + 15, cy + 4, cx, cy + 19);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = '#FDF7F0';
+  ctx.fillStyle = holeBg;
   ctx.beginPath();
   ctx.arc(cx, cy - 3, 5.5, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
 
-function drawPastelCardBase(ctx: CanvasRenderingContext2D, width: number, height: number) {
-  // 1. Warm pastel cream-blush base gradient
+function drawPastelCardBase(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  palette: InvitationCardPalette
+) {
+  // 1. Pastel base gradient
   const bgGrad = ctx.createLinearGradient(0, 0, width, height);
-  bgGrad.addColorStop(0, '#FDF7F0');
-  bgGrad.addColorStop(0.52, '#F9EFE4');
-  bgGrad.addColorStop(1, '#F3E8DC');
+  bgGrad.addColorStop(0, palette.cardGradient[0]);
+  bgGrad.addColorStop(0.52, palette.cardGradient[1]);
+  bgGrad.addColorStop(1, palette.cardGradient[2]);
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, width, height);
 
-  // Dreamy pastel corner washes (sage-mint, peach, lavender, buttercream)
+  // Dreamy pastel corner washes
   const washes = [
-    { x: 120, y: 150, r: 460, color: 'rgba(162, 204, 186, 0.25)' },
-    { x: width - 110, y: 170, r: 430, color: 'rgba(242, 194, 165, 0.25)' },
-    { x: 140, y: height - 220, r: 430, color: 'rgba(202, 188, 224, 0.20)' },
-    { x: width - 130, y: height - 200, r: 430, color: 'rgba(242, 212, 148, 0.22)' },
+    { x: 120, y: 150, r: 460, color: palette.washes[0] },
+    { x: width - 110, y: 170, r: 430, color: palette.washes[1] },
+    { x: 140, y: height - 220, r: 430, color: palette.washes[2] },
+    { x: width - 130, y: height - 200, r: 430, color: palette.washes[3] },
   ];
   for (const w of washes) {
     const grad = ctx.createRadialGradient(w.x, w.y, 20, w.x, w.y, w.r);
@@ -388,9 +431,9 @@ function drawPastelCardBase(ctx: CanvasRenderingContext2D, width: number, height
     ctx.fillRect(0, 0, width, height);
   }
 
-  // 2. Bottom layered flowing pastel waves (kept gentle so bottom footer sits cleanly)
+  // 2. Bottom layered flowing pastel waves
   ctx.save();
-  ctx.fillStyle = 'rgba(168, 203, 184, 0.30)';
+  ctx.fillStyle = palette.waves[0];
   ctx.beginPath();
   ctx.moveTo(0, height - 215);
   ctx.bezierCurveTo(360, height - 135, 740, height - 265, width, height - 185);
@@ -399,7 +442,7 @@ function drawPastelCardBase(ctx: CanvasRenderingContext2D, width: number, height
   ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = 'rgba(242, 206, 182, 0.38)';
+  ctx.fillStyle = palette.waves[1];
   ctx.beginPath();
   ctx.moveTo(0, height - 145);
   ctx.bezierCurveTo(410, height - 225, 920, height - 100, width, height - 195);
@@ -408,7 +451,7 @@ function drawPastelCardBase(ctx: CanvasRenderingContext2D, width: number, height
   ctx.closePath();
   ctx.fill();
 
-  ctx.fillStyle = 'rgba(232, 194, 138, 0.24)';
+  ctx.fillStyle = palette.waves[2];
   ctx.beginPath();
   ctx.moveTo(0, height - 80);
   ctx.bezierCurveTo(380, height - 145, 980, height - 35, width, height - 120);
@@ -418,21 +461,21 @@ function drawPastelCardBase(ctx: CanvasRenderingContext2D, width: number, height
   ctx.fill();
   ctx.restore();
 
-  // 3. Double archival champagne-gold rectangular frame
+  // 3. Double archival hairline rectangular frame
   ctx.save();
-  ctx.strokeStyle = '#CFA866';
+  ctx.strokeStyle = palette.frameOuter;
   ctx.lineWidth = 2.4;
   ctx.strokeRect(32, 32, width - 64, height - 64);
-  ctx.strokeStyle = 'rgba(207, 168, 102, 0.48)';
+  ctx.strokeStyle = palette.frameInner;
   ctx.lineWidth = 1.4;
   ctx.strokeRect(45, 45, width - 90, height - 90);
   ctx.restore();
 
   // 4. Pastel botanical corner sprays
-  drawBotanicalSpray(ctx, 18, 22, 1, 1);
-  drawBotanicalSpray(ctx, width - 18, 22, -1, 1);
-  drawBotanicalSpray(ctx, 20, height - 20, 1, -1);
-  drawBotanicalSpray(ctx, width - 20, height - 20, -1, -1);
+  drawBotanicalSpray(ctx, 18, 22, 1, 1, palette);
+  drawBotanicalSpray(ctx, width - 18, 22, -1, 1, palette);
+  drawBotanicalSpray(ctx, 20, height - 20, 1, -1, palette);
+  drawBotanicalSpray(ctx, width - 20, height - 20, -1, -1, palette);
 }
 
 interface RenderOptions {
@@ -441,11 +484,15 @@ interface RenderOptions {
   quality?: number;
 }
 
-const pastelCardBaseCache = new Map<number, HTMLCanvasElement>();
+const pastelCardBaseCache = new Map<string, HTMLCanvasElement>();
 
-function getCachedPastelCardBase(scale: number): HTMLCanvasElement | null {
+function getCachedPastelCardBase(
+  scale: number,
+  palette: InvitationCardPalette
+): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
-  const cached = pastelCardBaseCache.get(scale);
+  const cacheKey = `${palette.id}::${scale}`;
+  const cached = pastelCardBaseCache.get(cacheKey);
   if (cached) return cached;
 
   const width = 1400;
@@ -458,18 +505,24 @@ function getCachedPastelCardBase(scale: number): HTMLCanvasElement | null {
   if (scale !== 1) {
     bgCtx.scale(scale, scale);
   }
-  drawPastelCardBase(bgCtx, width, height);
-  pastelCardBaseCache.set(scale, bgCanvas);
+  drawPastelCardBase(bgCtx, width, height, palette);
+  pastelCardBaseCache.set(cacheKey, bgCanvas);
   return bgCanvas;
 }
 
-function drawPastelCardFromCache(ctx: CanvasRenderingContext2D, width: number, height: number, scale: number) {
-  const cached = getCachedPastelCardBase(scale);
+function drawPastelCardFromCache(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  scale: number,
+  palette: InvitationCardPalette
+) {
+  const cached = getCachedPastelCardBase(scale, palette);
   if (cached) {
     ctx.drawImage(cached, 0, 0, width, height);
     return;
   }
-  drawPastelCardBase(ctx, width, height);
+  drawPastelCardBase(ctx, width, height, palette);
 }
 
 function drawQrMatrixOnCanvas(
@@ -539,11 +592,14 @@ async function getZephyrLogoCanvas(): Promise<HTMLCanvasElement | null> {
   return cachedZephyrLogoPromise;
 }
 
-export async function warmInvitationRendererCache(scale = 0.62): Promise<void> {
+export async function warmInvitationRendererCache(
+  scale = 0.62,
+  cardColor?: InvitationCardColor
+): Promise<void> {
   if (typeof document !== 'undefined' && document.fonts?.ready) {
     await document.fonts.ready;
   }
-  getCachedPastelCardBase(scale);
+  getCachedPastelCardBase(scale, getInvitationCardPalette(cardColor || 'green'));
   await getZephyrLogoCanvas();
 }
 
@@ -568,11 +624,12 @@ async function renderInvitationPage1ToDataUrl(
     ctx.scale(scale, scale);
   }
 
-  drawPastelCardFromCache(ctx, width, height, scale);
+  const palette = getInvitationCardPalette(invitation.cardColor ?? config.defaultCardColor);
+  drawPastelCardFromCache(ctx, width, height, scale, palette);
   const cx = width / 2;
 
-  // Title Block with An Invitation To + Zephyr Logo (zero overlapping subtitle)
-  ctx.fillStyle = '#5D7268';
+  // Title Block with An Invitation To + Zephyr Logo
+  ctx.fillStyle = palette.eyebrowText;
   ctx.font = '500 26px "Plus Jakarta Sans", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -585,18 +642,18 @@ async function renderInvitationPage1ToDataUrl(
     const drawH = logoCanvas.height * scaleFactor;
     ctx.drawImage(logoCanvas, cx - drawW / 2, 335 - drawH / 2, drawW, drawH);
   } else {
-    ctx.fillStyle = '#2F473D';
+    ctx.fillStyle = palette.headingText;
     ctx.font = '500 100px "Lora", Georgia, serif';
     ctx.fillText('ZEPHYR 2026', cx, 335);
   }
 
-  ctx.fillStyle = '#41584E';
+  ctx.fillStyle = palette.bodyText;
   ctx.font = 'italic 400 39px "Lora", Georgia, serif';
   const afterTaglineY = wrapCenteredText(ctx, config.festivalTagline, cx, 495, 1080, 56);
 
   // Mid divider + Warm greeting
   const midDivY = Math.max(650, afterTaglineY + 38);
-  drawDividerWithStar(ctx, cx, midDivY, 390);
+  drawDividerWithStar(ctx, cx, midDivY, 390, palette);
 
   const recipientType = invitation.recipientType || 'parent';
   const rawChildName = [invitation.firstName, invitation.lastName]
@@ -632,15 +689,15 @@ async function renderInvitationPage1ToDataUrl(
 
   const greetingY = midDivY + 86;
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#2F473D';
+  ctx.fillStyle = palette.headingText;
   ctx.font = `400 ${greetSize}px "Lora", Georgia, serif`;
   ctx.fillText(prefixText, cx - totalGreetingW / 2, greetingY);
-  ctx.fillStyle = '#2A4338';
+  ctx.fillStyle = palette.highlightedNameText;
   ctx.font = `500 ${greetSize + 2}px "Lora", Georgia, serif`;
   ctx.fillText(nameText, cx - totalGreetingW / 2 + prefixW, greetingY);
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#3B5F4F';
+  ctx.fillStyle = palette.leadText;
   ctx.font = '500 42px "Lora", Georgia, serif';
   const afterWelcome1 = wrapCenteredText(
     ctx,
@@ -651,7 +708,7 @@ async function renderInvitationPage1ToDataUrl(
     56
   );
 
-  ctx.fillStyle = '#445C51';
+  ctx.fillStyle = palette.bodyText;
   ctx.font = '400 38px "Lora", Georgia, serif';
   const afterWelcome2 = wrapCenteredText(
     ctx,
@@ -662,16 +719,19 @@ async function renderInvitationPage1ToDataUrl(
     54
   );
 
-  // Clean Hairline-Framed Date & Timing Strip
+  // Clean Hairline-Framed Date, Timing, Class (& Venue) Strip
   const effectiveDate = (invitation.eventDate || config.eventDate).trim();
   const effectiveTime = (invitation.eventTime || config.eventTime).trim();
+  const effectiveClass = normalizeInvitationClass(
+    invitation.studentClass ?? config.selectedClasses ?? ''
+  );
   const effectiveVenue = formatDisplayVenue(invitation.eventVenue || config.eventVenue);
 
-  const infoBandTopY = Math.max(1180, afterWelcome2 + 54);
+  const infoBandTopY = Math.max(1170, afterWelcome2 + 48);
   const stripHalfW = 540;
 
   ctx.save();
-  ctx.strokeStyle = 'rgba(207, 168, 102, 0.55)';
+  ctx.strokeStyle = palette.stripBorder;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(cx - stripHalfW, infoBandTopY);
@@ -682,32 +742,94 @@ async function renderInvitationPage1ToDataUrl(
   const iconY = infoBandTopY + 50;
   let contentBottomY: number;
 
-  if (effectiveVenue) {
+  if (effectiveClass && effectiveVenue) {
+    // Clean 2x2 Grid when Date, Timing, Class, and Venue are all present
+    const colLeftX = cx - 260;
+    const colRightX = cx + 260;
+
+    drawCalendarIcon(ctx, colLeftX - 54, iconY, palette.iconDate);
+    drawClockIcon(ctx, colRightX - 64, iconY, palette.iconTime);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = palette.labelText;
+    ctx.font = '500 20px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('D A T E', colLeftX - 24, iconY + 1);
+    ctx.fillText('T I M I N G', colRightX - 32, iconY + 1);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = palette.valueText;
+    ctx.font = '500 29px "Plus Jakarta Sans", sans-serif';
+    const dateEndY = wrapCenteredText(ctx, effectiveDate, colLeftX, iconY + 54, 460, 38);
+    const timeEndY = wrapCenteredText(ctx, effectiveTime, colRightX, iconY + 54, 460, 38);
+
+    const row2RuleY = Math.max(iconY + 96, dateEndY + 16, timeEndY + 16);
+    ctx.save();
+    ctx.strokeStyle = palette.stripDivide;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(cx - stripHalfW, row2RuleY);
+    ctx.lineTo(cx + stripHalfW, row2RuleY);
+    ctx.stroke();
+    ctx.restore();
+
+    const row2IconY = row2RuleY + 42;
+    drawClassIcon(ctx, colLeftX - 58, row2IconY, palette.iconClass);
+    drawPinIcon(ctx, colRightX - 58, row2IconY, palette.iconVenue, palette.pinHoleBg);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = palette.labelText;
+    ctx.font = '500 20px "Plus Jakarta Sans", sans-serif';
+    ctx.fillText('C L A S S', colLeftX - 26, row2IconY + 1);
+    ctx.fillText('V E N U E', colRightX - 28, row2IconY + 1);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = palette.valueText;
+    ctx.font = '500 29px "Plus Jakarta Sans", sans-serif';
+    const classEndY = wrapCenteredText(ctx, effectiveClass, colLeftX, row2IconY + 52, 460, 38);
+    const venueEndY = wrapCenteredText(ctx, effectiveVenue, colRightX, row2IconY + 52, 460, 38);
+    contentBottomY = Math.max(row2IconY + 96, classEndY + 18, venueEndY + 18);
+
+    ctx.save();
+    ctx.strokeStyle = palette.stripDivide;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(cx, infoBandTopY + 20);
+    ctx.lineTo(cx, contentBottomY - 12);
+    ctx.stroke();
+    ctx.restore();
+  } else if (effectiveClass || effectiveVenue) {
+    // 3 Balanced Columns: Date | Timing | Class (or Venue)
+    const thirdLabel = effectiveClass ? 'C L A S S' : 'V E N U E';
+    const thirdValue = effectiveClass || effectiveVenue;
     const colLeftX = cx - 365;
     const colCenterX = cx;
     const colRightX = cx + 365;
 
-    drawCalendarIcon(ctx, colLeftX - 52, iconY);
-    drawClockIcon(ctx, colCenterX - 60, iconY);
-    drawPinIcon(ctx, colRightX - 58, iconY);
+    drawCalendarIcon(ctx, colLeftX - 52, iconY, palette.iconDate);
+    drawClockIcon(ctx, colCenterX - 60, iconY, palette.iconTime);
+    if (effectiveClass) {
+      drawClassIcon(ctx, colRightX - 58, iconY, palette.iconClass);
+    } else {
+      drawPinIcon(ctx, colRightX - 58, iconY, palette.iconVenue, palette.pinHoleBg);
+    }
 
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#60756B';
+    ctx.fillStyle = palette.labelText;
     ctx.font = '500 20px "Plus Jakarta Sans", sans-serif';
     ctx.fillText('D A T E', colLeftX - 24, iconY + 1);
     ctx.fillText('T I M I N G', colCenterX - 30, iconY + 1);
-    ctx.fillText('V E N U E', colRightX - 30, iconY + 1);
+    ctx.fillText(thirdLabel, colRightX - 28, iconY + 1);
 
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#334A40';
-    ctx.font = '500 31px "Plus Jakarta Sans", sans-serif';
-    const dateEndY = wrapCenteredText(ctx, effectiveDate, colLeftX, iconY + 56, 330, 42);
-    const timeEndY = wrapCenteredText(ctx, effectiveTime, colCenterX, iconY + 56, 330, 42);
-    const venueEndY = wrapCenteredText(ctx, effectiveVenue, colRightX, iconY + 56, 330, 42);
-    contentBottomY = Math.max(iconY + 116, dateEndY + 24, timeEndY + 24, venueEndY + 24);
+    ctx.fillStyle = palette.valueText;
+    ctx.font = '500 30px "Plus Jakarta Sans", sans-serif';
+    const dateEndY = wrapCenteredText(ctx, effectiveDate, colLeftX, iconY + 56, 330, 40);
+    const timeEndY = wrapCenteredText(ctx, effectiveTime, colCenterX, iconY + 56, 330, 40);
+    const thirdEndY = wrapCenteredText(ctx, thirdValue, colRightX, iconY + 56, 330, 40);
+    contentBottomY = Math.max(iconY + 116, dateEndY + 24, timeEndY + 24, thirdEndY + 24);
 
     ctx.save();
-    ctx.strokeStyle = 'rgba(207, 168, 102, 0.50)';
+    ctx.strokeStyle = palette.stripDivide;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(cx - 182, infoBandTopY + 24);
@@ -721,24 +843,24 @@ async function renderInvitationPage1ToDataUrl(
     const colRightX = cx + 275;
     const midRuleX = cx + 35;
 
-    drawCalendarIcon(ctx, colLeftX - 54, iconY);
-    drawClockIcon(ctx, colRightX - 64, iconY);
+    drawCalendarIcon(ctx, colLeftX - 54, iconY, palette.iconDate);
+    drawClockIcon(ctx, colRightX - 64, iconY, palette.iconTime);
 
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#60756B';
+    ctx.fillStyle = palette.labelText;
     ctx.font = '500 21px "Plus Jakarta Sans", sans-serif';
     ctx.fillText('D A T E', colLeftX - 24, iconY + 1);
     ctx.fillText('T I M I N G', colRightX - 32, iconY + 1);
 
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#334A40';
+    ctx.fillStyle = palette.valueText;
     ctx.font = '500 31px "Plus Jakarta Sans", sans-serif';
     const dateEndY = wrapCenteredText(ctx, effectiveDate, colLeftX, iconY + 58, 520, 42);
     const timeEndY = wrapCenteredText(ctx, effectiveTime, colRightX, iconY + 58, 430, 42);
     contentBottomY = Math.max(iconY + 116, dateEndY + 24, timeEndY + 24);
 
     ctx.save();
-    ctx.strokeStyle = 'rgba(207, 168, 102, 0.50)';
+    ctx.strokeStyle = palette.stripDivide;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(midRuleX, infoBandTopY + 24);
@@ -748,7 +870,7 @@ async function renderInvitationPage1ToDataUrl(
   }
 
   ctx.save();
-  ctx.strokeStyle = 'rgba(207, 168, 102, 0.55)';
+  ctx.strokeStyle = palette.stripBorder;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(cx - stripHalfW, contentBottomY);
@@ -757,15 +879,15 @@ async function renderInvitationPage1ToDataUrl(
   ctx.restore();
 
   // Bottom divider + Unique ID + 1 / 2 footer
-  const bottomDivY = Math.max(1500, contentBottomY + 72);
-  drawDividerWithStar(ctx, cx, bottomDivY, 390);
+  const bottomDivY = Math.max(1500, contentBottomY + 68);
+  drawDividerWithStar(ctx, cx, bottomDivY, 390, palette);
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#495E54';
+  ctx.fillStyle = palette.bodyText;
   ctx.font = '400 33px "Lora", Georgia, serif';
   ctx.fillText(`Unique ID: ${invitation.uniqueCode}`, cx, bottomDivY + 70);
 
-  ctx.fillStyle = '#677B72';
+  ctx.fillStyle = palette.footerText;
   ctx.font = '500 21px "Plus Jakarta Sans", sans-serif';
   ctx.fillText(
     'TURN TO PAGE 2 FOR YOUR DIGITAL ENTRY PASS  ·  1 / 2',
@@ -799,7 +921,8 @@ async function renderInvitationPage2ToDataUrl(
     ctx.scale(scale, scale);
   }
 
-  drawPastelCardFromCache(ctx, width, height, scale);
+  const palette = getInvitationCardPalette(invitation.cardColor ?? config.defaultCardColor);
+  drawPastelCardFromCache(ctx, width, height, scale, palette);
   const cx = width / 2;
 
   const recipientType = invitation.recipientType || 'parent';
@@ -812,9 +935,12 @@ async function renderInvitationPage2ToDataUrl(
 
   const effectiveDate = (invitation.eventDate || config.eventDate).trim();
   const effectiveTime = (invitation.eventTime || config.eventTime).trim();
+  const effectiveClass = normalizeInvitationClass(
+    invitation.studentClass ?? config.selectedClasses ?? ''
+  );
   const effectiveVenue = formatDisplayVenue(invitation.eventVenue || config.eventVenue);
 
-  // 1. Compact Top Crest & Page 2 Title (non-repetitive)
+  // 1. Compact Top Crest & Page 2 Title
   const logoCanvas2 = await getZephyrLogoCanvas();
   if (logoCanvas2) {
     const scaleFactor2 = Math.min(290 / logoCanvas2.width, 108 / logoCanvas2.height);
@@ -822,12 +948,12 @@ async function renderInvitationPage2ToDataUrl(
     const drawH2 = logoCanvas2.height * scaleFactor2;
     ctx.drawImage(logoCanvas2, cx - drawW2 / 2, 134 - drawH2 / 2, drawW2, drawH2);
   } else {
-    drawZephyrEmblem(ctx, cx, 134, 0.74);
+    drawZephyrEmblem(ctx, cx, 134, 0.74, palette);
   }
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#5B7066';
+  ctx.fillStyle = palette.eyebrowText;
   ctx.font = '500 21px "Plus Jakarta Sans", sans-serif';
   ctx.fillText(
     `Z E P H Y R   2 0 2 6   ·   ${config.signOff.toUpperCase()}`,
@@ -835,26 +961,26 @@ async function renderInvitationPage2ToDataUrl(
     214
   );
 
-  ctx.fillStyle = '#2F473D';
+  ctx.fillStyle = palette.headingText;
   ctx.font = '500 54px "Lora", Georgia, serif';
   ctx.fillText(formatRecipientPage2Heading(recipientType), cx, 268);
 
-  drawDividerWithStar(ctx, cx, 326, 390);
+  drawDividerWithStar(ctx, cx, 326, 390, palette);
 
-  // 2. Soft Mint Note Card
+  // 2. Soft Pastel Note Card
   const cardX = 148;
   const cardW = width - 296;
-  const noteY = 368;
+  const noteY = 366;
   const noteText = formatRecipientPage2Note(recipientType, displayPersonName, config.signOff);
 
   ctx.font = '400 35px "Lora", Georgia, serif';
   const noteLines = wrapTextLines(ctx, noteText, cardW - 104);
   const noteLineHeight = 49;
-  const noteH = Math.max(162, noteLines.length * noteLineHeight + 64);
+  const noteH = Math.max(158, noteLines.length * noteLineHeight + 60);
 
   ctx.save();
-  ctx.fillStyle = '#F1F7F3';
-  ctx.strokeStyle = '#CCE0D4';
+  ctx.fillStyle = palette.noteCardBg;
+  ctx.strokeStyle = palette.noteCardBorder;
   ctx.lineWidth = 2;
   drawRoundedRect(ctx, cardX, noteY, cardW, noteH, 24);
   ctx.fill();
@@ -862,7 +988,7 @@ async function renderInvitationPage2ToDataUrl(
   ctx.restore();
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#384F45';
+  ctx.fillStyle = palette.noteCardText;
   ctx.font = '400 35px "Lora", Georgia, serif';
   let noteLineY = noteY + (noteH - (noteLines.length - 1) * noteLineHeight) / 2;
   for (const line of noteLines) {
@@ -871,16 +997,16 @@ async function renderInvitationPage2ToDataUrl(
   }
 
   // 3. Minimalist Numbered Triptych — An Afternoon Of
-  const momentsTopY = noteY + noteH + 60;
+  const momentsTopY = noteY + noteH + 54;
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#846744';
+  ctx.fillStyle = palette.triptychHeaderText;
   ctx.font = '500 21px "Plus Jakarta Sans", sans-serif';
   ctx.fillText('A N   A F T E R N O O N   O F', cx, momentsTopY);
 
   const triptychRuleTopY = momentsTopY + 34;
-  const triptychRuleBottomY = triptychRuleTopY + 154;
+  const triptychRuleBottomY = triptychRuleTopY + 152;
   ctx.save();
-  ctx.strokeStyle = 'rgba(207, 168, 102, 0.50)';
+  ctx.strokeStyle = palette.stripBorder;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(cardX, triptychRuleTopY);
@@ -903,24 +1029,26 @@ async function renderInvitationPage2ToDataUrl(
   for (let i = 0; i < moments.length; i++) {
     const colCx = cardX + colW * (i + 0.5);
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#8E6942';
+    ctx.fillStyle = palette.triptychHeaderText;
     ctx.font = '500 20px "Plus Jakarta Sans", sans-serif';
     ctx.fillText(`${moments[i].num} · ${moments[i].title}`, colCx, triptychRuleTopY + 46);
 
-    ctx.fillStyle = '#41584E';
+    ctx.fillStyle = palette.bodyText;
     ctx.font = '400 30px "Lora", Georgia, serif';
     wrapCenteredText(ctx, moments[i].desc, colCx, triptychRuleTopY + 90, colW - 44, 38);
   }
 
   // 4. Centerpiece Digital Entry Pass & Encrypted QR Card
-  const passY = triptychRuleBottomY + 58;
+  const passY = triptychRuleBottomY + 52;
+  const hasClass = Boolean(effectiveClass);
   const hasVenue = Boolean(effectiveVenue);
   const hasEmail = Boolean(invitation.guestEmail);
-  const passH = hasVenue && hasEmail ? 428 : hasVenue || hasEmail ? 394 : 362;
+  const extraRows = (hasClass ? 1 : 0) + (hasVenue ? 1 : 0) + (hasEmail ? 1 : 0);
+  const passH = 362 + extraRows * 38;
 
   ctx.save();
-  ctx.fillStyle = '#FDF8F1';
-  ctx.strokeStyle = '#D8BA8E';
+  ctx.fillStyle = palette.passCardBg;
+  ctx.strokeStyle = palette.passCardBorder;
   ctx.lineWidth = 2.4;
   drawRoundedRect(ctx, cardX, passY, cardW, passH, 26);
   ctx.fill();
@@ -935,11 +1063,11 @@ async function renderInvitationPage2ToDataUrl(
   const leftMaxWidth = qrX - leftX - 40;
 
   ctx.textAlign = 'left';
-  ctx.fillStyle = '#8E6942';
+  ctx.fillStyle = palette.passKickerText;
   ctx.font = '500 21px "Plus Jakarta Sans", sans-serif';
   ctx.fillText('D I G I T A L   E N T R Y   P A S S', leftX, passY + 48);
 
-  ctx.fillStyle = '#2F473D';
+  ctx.fillStyle = palette.headingText;
   ctx.font = '500 40px "Lora", Georgia, serif';
   drawTruncatedText(
     ctx,
@@ -951,7 +1079,7 @@ async function renderInvitationPage2ToDataUrl(
 
   // Hairline rule under heading
   ctx.save();
-  ctx.strokeStyle = '#E8D6BC';
+  ctx.strokeStyle = palette.passRule;
   ctx.lineWidth = 1.6;
   ctx.beginPath();
   ctx.moveTo(leftX, passY + 130);
@@ -959,45 +1087,48 @@ async function renderInvitationPage2ToDataUrl(
   ctx.stroke();
   ctx.restore();
 
-  // Reset font explicitly to Plus Jakarta Sans 26px Medium before Date / Time / Venue / Email
   let lineY = passY + 170;
-  ctx.fillStyle = '#3E554B';
+  ctx.fillStyle = palette.passValueText;
   ctx.font = '500 26px "Plus Jakarta Sans", sans-serif';
   drawTruncatedText(ctx, `Date: ${effectiveDate}`, leftX, lineY, leftMaxWidth);
-  lineY += 42;
+  lineY += 40;
   drawTruncatedText(ctx, `Time: ${effectiveTime}`, leftX, lineY, leftMaxWidth);
+  if (hasClass) {
+    lineY += 40;
+    drawTruncatedText(ctx, `Class: ${effectiveClass}`, leftX, lineY, leftMaxWidth);
+  }
   if (hasVenue) {
-    lineY += 42;
+    lineY += 40;
     drawTruncatedText(ctx, `Venue: ${effectiveVenue}`, leftX, lineY, leftMaxWidth);
   }
   if (hasEmail && invitation.guestEmail) {
-    lineY += 42;
-    ctx.fillStyle = '#3B5F4F';
+    lineY += 40;
+    ctx.fillStyle = palette.leadText;
     ctx.font = '400 23px "Plus Jakarta Sans", sans-serif';
     drawTruncatedText(ctx, `Email: ${invitation.guestEmail}`, leftX, lineY, leftMaxWidth);
   }
 
-  // Unique ID badge pill anchored neatly near bottom-left of pass card
+  // Unique ID badge anchored near bottom-left of pass card
   const codeText = invitation.uniqueCode;
   ctx.font = '500 22px "JetBrains Mono", ui-monospace, monospace';
   const codeW = Math.min(leftMaxWidth, ctx.measureText(codeText).width + 34);
-  const badgeY = passY + passH - 76;
+  const badgeY = passY + passH - 72;
   ctx.save();
-  ctx.fillStyle = '#F6ECE0';
-  ctx.strokeStyle = '#E2CDA9';
+  ctx.fillStyle = palette.passCodeBg;
+  ctx.strokeStyle = palette.passCodeBorder;
   ctx.lineWidth = 1.6;
   drawRoundedRect(ctx, leftX, badgeY, codeW, 44, 10);
   ctx.fill();
   ctx.stroke();
   ctx.restore();
-  ctx.fillStyle = '#355144';
+  ctx.fillStyle = palette.passCodeText;
   ctx.textAlign = 'left';
   drawTruncatedText(ctx, codeText, leftX + 17, badgeY + 23, codeW - 34);
 
   // QR Pass box on right side of summary card
   ctx.save();
   ctx.fillStyle = '#FFFFFF';
-  ctx.strokeStyle = '#D8BA8E';
+  ctx.strokeStyle = palette.qrBorder;
   ctx.lineWidth = 2.2;
   drawRoundedRect(ctx, qrX, qrY, qrBoxSize, qrBoxSize, 18);
   ctx.fill();
@@ -1006,7 +1137,7 @@ async function renderInvitationPage2ToDataUrl(
   ctx.restore();
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#53685E';
+  ctx.fillStyle = palette.footerText;
   ctx.font = '500 18.5px "Plus Jakarta Sans", sans-serif';
   wrapCenteredText(
     ctx,
@@ -1017,25 +1148,25 @@ async function renderInvitationPage2ToDataUrl(
     24
   );
 
-  // 5. Bottom Star Divider + Warm Closing & Sign-Off (non-repetitive)
-  const closingDivY = Math.max(1505, passY + passH + 54);
-  drawDividerWithStar(ctx, cx, closingDivY, 390);
+  // 5. Bottom Star Divider + Warm Closing & Sign-Off
+  const closingDivY = Math.max(1525, passY + passH + 46);
+  drawDividerWithStar(ctx, cx, closingDivY, 390, palette);
 
-  const closingY = closingDivY + 58;
+  const closingY = closingDivY + 56;
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#3B5F4F';
+  ctx.fillStyle = palette.leadText;
   ctx.font = '400 34px "Lora", Georgia, serif';
   ctx.fillText('We look forward to celebrating this day with you.', cx, closingY);
 
-  ctx.fillStyle = '#334A40';
+  ctx.fillStyle = palette.valueText;
   ctx.font = '400 32px "Lora", Georgia, serif';
-  ctx.fillText('With warm regards,', cx, closingY + 48);
+  ctx.fillText('With warm regards,', cx, closingY + 46);
   ctx.font = 'italic 500 36px "Lora", Georgia, serif';
-  ctx.fillText(config.signOff, cx, closingY + 90);
+  ctx.fillText(config.signOff, cx, closingY + 86);
 
-  ctx.fillStyle = '#677B72';
+  ctx.fillStyle = palette.footerText;
   ctx.font = '500 20px "Plus Jakarta Sans", sans-serif';
-  ctx.fillText('2 / 2', cx, closingY + 140);
+  ctx.fillText('2 / 2', cx, closingY + 132);
 
   return mimeType === 'image/jpeg'
     ? canvas.toDataURL('image/jpeg', quality)
@@ -1180,7 +1311,7 @@ export async function downloadBulkInvitationsZip(
   const pngFolder = zip.folder('pngs');
 
   const manifestRows = [
-    'Serial No,First Name,Last Name,Email,Event Date,Event Time,Unique ID,QR Target',
+    'Serial No,First Name,Last Name,Class,Email,Event Date,Event Time,Card Color,Unique ID,QR Target',
   ];
 
   for (let i = 0; i < invitationList.length; i++) {
@@ -1196,16 +1327,21 @@ export async function downloadBulkInvitationsZip(
     const pdfBlob = pdf.output('blob');
     pdfFolder?.file(`${inv.uniqueCode}_A4_2Pages.pdf`, pdfBlob);
 
+    const cls = normalizeInvitationClass(inv.studentClass ?? config.selectedClasses ?? '').replace(/"/g, '""');
     const dt = (inv.eventDate || config.eventDate).replace(/"/g, '""');
     const tm = (inv.eventTime || config.eventTime).replace(/"/g, '""');
+    const colorName = normalizeCardColor(inv.cardColor ?? config.defaultCardColor);
     const em = (inv.guestEmail || '').replace(/"/g, '""');
     const qrTarget = (inv.checkinUrl || '').replace(/"/g, '""');
 
     manifestRows.push(
-      `${i + 1},"${inv.firstName.replace(/"/g, '""')}","${inv.lastName.replace(/"/g, '""')}","${em}","${dt}","${tm}","${inv.uniqueCode}","${qrTarget}"`
+      `${i + 1},"${inv.firstName.replace(/"/g, '""')}","${inv.lastName.replace(/"/g, '""')}","${cls}","${em}","${dt}","${tm}","${colorName}","${inv.uniqueCode}","${qrTarget}"`
     );
 
     if (onProgress) onProgress(i + 1, invitationList.length);
+    if ((i + 1) % 5 === 0) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
   }
 
   zip.file('invitations_manifest.csv', manifestRows.join('\n'));

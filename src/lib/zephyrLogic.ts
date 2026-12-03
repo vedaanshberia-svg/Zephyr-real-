@@ -2,6 +2,278 @@ export type InvitationStatus = 'ACTIVE' | 'REVOKED';
 export type AttendanceStatusLabel = 'Unused' | 'Partial' | 'Complete' | 'Revoked';
 export type QrLinkMode = 'checkin' | 'mailto';
 export type RecipientType = 'parent' | 'teacher' | 'general';
+export type InvitationCardColor = 'green' | 'red' | 'blue';
+
+export interface InvitationCardPalette {
+  id: InvitationCardColor;
+  label: string;
+  swatchBg: string;
+  swatchBorder: string;
+  cardGradient: [string, string, string];
+  washes: [string, string, string, string];
+  waves: [string, string, string];
+  frameOuter: string;
+  frameInner: string;
+  starColor: string;
+  dividerLine: string;
+  stemStroke: string;
+  leaves: [string, string, string, string, string, string, string];
+  veinColor: string;
+  eyebrowText: string;
+  headingText: string;
+  highlightedNameText: string;
+  leadText: string;
+  bodyText: string;
+  labelText: string;
+  valueText: string;
+  footerText: string;
+  triptychHeaderText: string;
+  triptychNumberText: string;
+  stripBorder: string;
+  stripDivide: string;
+  iconDate: string;
+  iconTime: string;
+  iconClass: string;
+  iconVenue: string;
+  noteCardBg: string;
+  noteCardBorder: string;
+  noteCardText: string;
+  passCardBg: string;
+  passCardBorder: string;
+  passRule: string;
+  passKickerText: string;
+  passCodeBg: string;
+  passCodeBorder: string;
+  passCodeText: string;
+  passSubtleText: string;
+  passValueText: string;
+  qrBorder: string;
+  emailWrapperBg: string;
+  emailCardBorder: string;
+  pinHoleBg: string;
+}
+
+export const INVITATION_CARD_PALETTES: Record<InvitationCardColor, InvitationCardPalette> = {
+  green: {
+    id: 'green',
+    label: 'Green',
+    swatchBg: '#D8ECDF',
+    swatchBorder: '#7AA88E',
+    cardGradient: ['#FAFDFB', '#F1F8F3', '#E8F3EC'],
+    washes: [
+      'rgba(154, 206, 178, 0.28)',
+      'rgba(182, 222, 198, 0.25)',
+      'rgba(202, 228, 196, 0.22)',
+      'rgba(218, 236, 208, 0.22)',
+    ],
+    waves: [
+      'rgba(156, 202, 176, 0.28)',
+      'rgba(184, 218, 196, 0.34)',
+      'rgba(206, 228, 188, 0.24)',
+    ],
+    frameOuter: '#7FA892',
+    frameInner: 'rgba(127, 168, 146, 0.45)',
+    starColor: '#729D86',
+    dividerLine: 'rgba(127, 168, 146, 0.72)',
+    stemStroke: 'rgba(127, 168, 146, 0.72)',
+    leaves: [
+      'rgba(116, 168, 142, 0.80)',
+      'rgba(146, 192, 168, 0.78)',
+      'rgba(98, 150, 125, 0.78)',
+      'rgba(172, 210, 188, 0.74)',
+      'rgba(182, 208, 164, 0.76)',
+      'rgba(198, 218, 178, 0.74)',
+      'rgba(154, 196, 174, 0.72)',
+    ],
+    veinColor: 'rgba(250, 253, 251, 0.52)',
+    eyebrowText: '#587166',
+    headingText: '#2B463A',
+    highlightedNameText: '#244034',
+    leadText: '#385B4C',
+    bodyText: '#425B50',
+    labelText: '#5B7368',
+    valueText: '#2F483D',
+    footerText: '#627B70',
+    triptychHeaderText: '#4B7562',
+    triptychNumberText: '#56806D',
+    stripBorder: 'rgba(127, 168, 146, 0.55)',
+    stripDivide: 'rgba(127, 168, 146, 0.48)',
+    iconDate: '#4A7C66',
+    iconTime: '#5D8E78',
+    iconClass: '#44725E',
+    iconVenue: '#6D9985',
+    noteCardBg: '#EEF6F1',
+    noteCardBorder: '#C5DFCF',
+    noteCardText: '#364E43',
+    passCardBg: '#F8FCF9',
+    passCardBorder: '#A7CCB7',
+    passRule: '#D5E8DD',
+    passKickerText: '#4B7562',
+    passCodeBg: '#EBF4EE',
+    passCodeBorder: '#BDDAC9',
+    passCodeText: '#2F4B3E',
+    passSubtleText: '#5B7368',
+    passValueText: '#2F483D',
+    qrBorder: '#A7CCB7',
+    emailWrapperBg: '#EDF5F0',
+    emailCardBorder: '#BDD8C8',
+    pinHoleBg: '#FAFDFB',
+  },
+  red: {
+    id: 'red',
+    label: 'Red',
+    swatchBg: '#F7DCDE',
+    swatchBorder: '#C77D86',
+    cardGradient: ['#FEFAFA', '#FCF1F1', '#F8E8E9'],
+    washes: [
+      'rgba(232, 168, 174, 0.26)',
+      'rgba(244, 194, 190, 0.26)',
+      'rgba(222, 180, 194, 0.22)',
+      'rgba(242, 206, 198, 0.22)',
+    ],
+    waves: [
+      'rgba(228, 166, 172, 0.28)',
+      'rgba(242, 194, 196, 0.36)',
+      'rgba(236, 184, 176, 0.24)',
+    ],
+    frameOuter: '#C98A92',
+    frameInner: 'rgba(201, 138, 146, 0.45)',
+    starColor: '#B97680',
+    dividerLine: 'rgba(201, 138, 146, 0.72)',
+    stemStroke: 'rgba(201, 138, 146, 0.72)',
+    leaves: [
+      'rgba(196, 122, 130, 0.80)',
+      'rgba(216, 150, 156, 0.78)',
+      'rgba(182, 108, 118, 0.78)',
+      'rgba(232, 174, 178, 0.74)',
+      'rgba(234, 168, 156, 0.76)',
+      'rgba(238, 186, 176, 0.74)',
+      'rgba(220, 158, 168, 0.72)',
+    ],
+    veinColor: 'rgba(254, 250, 250, 0.54)',
+    eyebrowText: '#845B62',
+    headingText: '#5A2C34',
+    highlightedNameText: '#4F242C',
+    leadText: '#743B44',
+    bodyText: '#664148',
+    labelText: '#845C63',
+    valueText: '#592F36',
+    footerText: '#8C676E',
+    triptychHeaderText: '#9B5660',
+    triptychNumberText: '#A4626B',
+    stripBorder: 'rgba(201, 138, 146, 0.55)',
+    stripDivide: 'rgba(201, 138, 146, 0.48)',
+    iconDate: '#A85E68',
+    iconTime: '#B9767D',
+    iconClass: '#98535D',
+    iconVenue: '#986375',
+    noteCardBg: '#FCF0F1',
+    noteCardBorder: '#E8C6CA',
+    noteCardText: '#5E383F',
+    passCardBg: '#FEF9F9',
+    passCardBorder: '#DDAEB4',
+    passRule: '#EED5D8',
+    passKickerText: '#9B5660',
+    passCodeBg: '#F9EBED',
+    passCodeBorder: '#E4C0C5',
+    passCodeText: '#5A2E35',
+    passSubtleText: '#845C63',
+    passValueText: '#592F36',
+    qrBorder: '#DDAEB4',
+    emailWrapperBg: '#F9EEEF',
+    emailCardBorder: '#E5C4C8',
+    pinHoleBg: '#FEFAFA',
+  },
+  blue: {
+    id: 'blue',
+    label: 'Blue',
+    swatchBg: '#D8E7F6',
+    swatchBorder: '#759DC7',
+    cardGradient: ['#FAFCFE', '#F0F6FC', '#E6EFF9'],
+    washes: [
+      'rgba(154, 194, 232, 0.26)',
+      'rgba(178, 210, 238, 0.26)',
+      'rgba(184, 196, 236, 0.22)',
+      'rgba(176, 218, 232, 0.22)',
+    ],
+    waves: [
+      'rgba(152, 192, 228, 0.28)',
+      'rgba(182, 214, 240, 0.36)',
+      'rgba(174, 198, 232, 0.24)',
+    ],
+    frameOuter: '#84A9CC',
+    frameInner: 'rgba(132, 169, 204, 0.45)',
+    starColor: '#6F96BD',
+    dividerLine: 'rgba(132, 169, 204, 0.72)',
+    stemStroke: 'rgba(132, 169, 204, 0.72)',
+    leaves: [
+      'rgba(112, 156, 196, 0.80)',
+      'rgba(144, 182, 216, 0.78)',
+      'rgba(96, 140, 182, 0.78)',
+      'rgba(168, 200, 228, 0.74)',
+      'rgba(148, 174, 214, 0.76)',
+      'rgba(170, 194, 228, 0.74)',
+      'rgba(134, 178, 214, 0.72)',
+    ],
+    veinColor: 'rgba(250, 252, 254, 0.54)',
+    eyebrowText: '#576F88',
+    headingText: '#273F5A',
+    highlightedNameText: '#20364F',
+    leadText: '#355374',
+    bodyText: '#3E556E',
+    labelText: '#59718A',
+    valueText: '#2B4460',
+    footerText: '#627991',
+    triptychHeaderText: '#4B6E94',
+    triptychNumberText: '#577AA0',
+    stripBorder: 'rgba(132, 169, 204, 0.55)',
+    stripDivide: 'rgba(132, 169, 204, 0.48)',
+    iconDate: '#4D79A6',
+    iconTime: '#628AB4',
+    iconClass: '#426D99',
+    iconVenue: '#6E7CA8',
+    noteCardBg: '#EEF5FC',
+    noteCardBorder: '#C4D9EE',
+    noteCardText: '#344B63',
+    passCardBg: '#F8FBFE',
+    passCardBorder: '#ABC6E2',
+    passRule: '#D4E3F2',
+    passKickerText: '#4B6E94',
+    passCodeBg: '#EAF2FA',
+    passCodeBorder: '#BCD3EB',
+    passCodeText: '#2A435E',
+    passSubtleText: '#59718A',
+    passValueText: '#2B4460',
+    qrBorder: '#ABC6E2',
+    emailWrapperBg: '#EDF4FB',
+    emailCardBorder: '#C0D6EB',
+    pinHoleBg: '#FAFCFE',
+  },
+};
+
+export const INVITATION_CARD_COLOR_OPTIONS: readonly InvitationCardPalette[] = [
+  INVITATION_CARD_PALETTES.green,
+  INVITATION_CARD_PALETTES.red,
+  INVITATION_CARD_PALETTES.blue,
+];
+
+export function normalizeCardColor(raw?: string | null): InvitationCardColor {
+  const cleaned = String(raw || '').trim().toLowerCase();
+  if (cleaned === 'red') return 'red';
+  if (cleaned === 'blue') return 'blue';
+  return 'green';
+}
+
+export function getInvitationCardPalette(color?: string | null): InvitationCardPalette {
+  return INVITATION_CARD_PALETTES[normalizeCardColor(color)];
+}
+
+export function normalizeInvitationClass(raw?: string | null): string {
+  return String(raw || '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .slice(0, 120);
+}
 
 export const FESTIVAL_ADVISORIES = {
   waterBottles: 'Please carry reusable water bottles.',
@@ -18,6 +290,17 @@ export const ZEPHYR_LOGO_IMAGE_PATH =
 
 export const ZEPHYR_PASS_QR_PREFIX = 'ZPH1.';
 
+export type DateColorSlotEntry = Partial<Record<InvitationCardColor, string>>;
+export type DateColorSlotSchedule = Record<string, DateColorSlotEntry>;
+
+export const DEFAULT_DATE_COLOR_SLOTS: DateColorSlotSchedule = {
+  '2026-12-09': {
+    green: '9:20 AM – 12:15 PM',
+    red: '9:30 AM – 12:30 PM',
+    blue: '1:15 AM – 4:00 PM',
+  },
+};
+
 export interface EventConfigData {
   greetingPrefix: string;
   festivalTagline: string;
@@ -28,6 +311,8 @@ export interface EventConfigData {
   noteTwo: string;
   signOff: string;
   selectedClasses?: string;
+  defaultCardColor?: InvitationCardColor;
+  dateColorSlots?: DateColorSlotSchedule;
   setupCompleted?: boolean;
 }
 
@@ -42,6 +327,8 @@ export const DEFAULT_EVENT_CONFIG: EventConfigData = {
   noteTwo: '',
   signOff: 'Sanskriti The Gurukul',
   selectedClasses: '',
+  defaultCardColor: 'green',
+  dateColorSlots: DEFAULT_DATE_COLOR_SLOTS,
   setupCompleted: false,
 };
 
@@ -544,6 +831,9 @@ export interface CsvGuestRow {
   lastName: string;
   email?: string;
   studentClass?: string;
+  className?: string;
+  sectionName?: string;
+  instruction?: string;
   rowNumber: number;
 }
 
@@ -551,6 +841,221 @@ export interface CsvParseError {
   rowNumber: number;
   raw: string;
   reason: string;
+}
+
+function normalizeSectionToken(raw?: string | null): string {
+  const cleaned = String(raw || '').trim().replace(/\s+/g, ' ');
+  if (!cleaned) return '';
+  if (/^[a-z]$/i.test(cleaned)) return cleaned.toUpperCase();
+  const secPrefix = /^(?:sec(?:tion)?|div(?:ision)?)\.?\s*[-:]?\s*([a-z0-9]+)$/i.exec(cleaned);
+  if (secPrefix) {
+    return secPrefix[1].length === 1 ? secPrefix[1].toUpperCase() : secPrefix[1];
+  }
+  return cleaned.slice(0, 30);
+}
+
+function normalizeClassLabel(rawClass: string): string {
+  const cleaned = rawClass.trim().replace(/\s+/g, ' ');
+  if (!cleaned) return '';
+  if (/^\d{1,2}$/.test(cleaned)) return `Class ${cleaned}`;
+  if (/^(?:i|ii|iii|iv|v|vi|vii|viii|ix|x|xi|xii)$/i.test(cleaned)) {
+    return `Class ${cleaned.toUpperCase()}`;
+  }
+  const prefixed = /^(class|grade|std)\.?\s*(.+)$/i.exec(cleaned);
+  if (prefixed) {
+    const label = prefixed[1].charAt(0).toUpperCase() + prefixed[1].slice(1).toLowerCase();
+    return `${label} ${prefixed[2].trim()}`;
+  }
+  return cleaned;
+}
+
+export function extractClassAndSection(
+  rawClass?: string | null,
+  rawSection?: string | null
+): {
+  className: string;
+  sectionName: string;
+  displayClass: string;
+} {
+  let cleanClass = String(rawClass || '').trim().replace(/\s+/g, ' ');
+  let cleanSection = normalizeSectionToken(rawSection);
+
+  if (cleanClass && !cleanSection) {
+    // Numeric class + single-letter section e.g. "8A", "Class 8-B", "Grade 10 A"
+    const numSecMatch = /^(?:(class|grade|std)\.?\s*)?(\d{1,2})\s*[-\s]?\s*([a-z])$/i.exec(
+      cleanClass
+    );
+    if (numSecMatch) {
+      const prefix = numSecMatch[1]
+        ? numSecMatch[1].charAt(0).toUpperCase() + numSecMatch[1].slice(1).toLowerCase()
+        : 'Class';
+      const numPart = numSecMatch[2];
+      const secPart = numSecMatch[3].toUpperCase();
+      return {
+        className: `${prefix} ${numPart}`,
+        sectionName: secPart,
+        displayClass: normalizeInvitationClass(`${prefix} ${numPart}${secPart}`),
+      };
+    }
+
+    // Roman numeral class + separated single-letter section e.g. "VIII-A", "Class IX B"
+    const romanSecMatch =
+      /^(?:(class|grade|std)\.?\s*)?(xii|xi|viii|vii|vi|iv|ix|iii|ii|i|v|x)\s*[-\s]\s*([a-z])$/i.exec(
+        cleanClass
+      );
+    if (romanSecMatch) {
+      const prefix = romanSecMatch[1]
+        ? romanSecMatch[1].charAt(0).toUpperCase() + romanSecMatch[1].slice(1).toLowerCase()
+        : 'Class';
+      const romanPart = romanSecMatch[2].toUpperCase();
+      const secPart = romanSecMatch[3].toUpperCase();
+      return {
+        className: `${prefix} ${romanPart}`,
+        sectionName: secPart,
+        displayClass: normalizeInvitationClass(`${prefix} ${romanPart}${secPart}`),
+      };
+    }
+  }
+
+  if (cleanClass && cleanSection) {
+    // If rawClass already ends with the section letter (e.g., "Class 8A" + "A"), avoid doubling
+    const strippedMatch = new RegExp(
+      `^(.+?)[\\s-]*${cleanSection.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`,
+      'i'
+    ).exec(cleanClass);
+    if (strippedMatch && strippedMatch[1].trim()) {
+      cleanClass = strippedMatch[1].trim();
+    }
+  }
+
+  const className = cleanClass ? normalizeClassLabel(cleanClass) : '';
+  const sectionName = cleanSection;
+
+  let displayClass = '';
+  if (className && sectionName) {
+    displayClass =
+      sectionName.length === 1 && /\d$/.test(className)
+        ? `${className}${sectionName}`
+        : `${className} ${sectionName}`;
+  } else if (className) {
+    displayClass = className;
+  } else if (sectionName) {
+    displayClass = sectionName.length === 1 ? `Section ${sectionName}` : sectionName;
+  }
+
+  return {
+    className,
+    sectionName,
+    displayClass: normalizeInvitationClass(displayClass),
+  };
+}
+
+export interface CsvClassSectionSummary {
+  classes: string[];
+  allSections: string[];
+  sectionsByClass: Record<string, string[]>;
+  hasClassMetadata: boolean;
+  instructions: string[];
+}
+
+export function summarizeCsvClassesAndSections(
+  rows: readonly CsvGuestRow[]
+): CsvClassSectionSummary {
+  const classSet = new Set<string>();
+  const allSectionsSet = new Set<string>();
+  const sectionsMap = new Map<string, Set<string>>();
+  const instructionSet = new Set<string>();
+
+  for (const row of rows) {
+    const cls = (row.className || row.studentClass || '').trim();
+    const sec = (row.sectionName || '').trim();
+    if (cls) {
+      classSet.add(cls);
+      if (!sectionsMap.has(cls)) {
+        sectionsMap.set(cls, new Set<string>());
+      }
+      if (sec) {
+        sectionsMap.get(cls)!.add(sec);
+      }
+    }
+    if (sec) {
+      allSectionsSet.add(sec);
+    }
+    if (row.instruction && row.instruction.trim()) {
+      instructionSet.add(row.instruction.trim());
+    }
+  }
+
+  const sortAlphaNum = (a: string, b: string) =>
+    a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+
+  const classes = Array.from(classSet).sort(sortAlphaNum);
+  const allSections = Array.from(allSectionsSet).sort(sortAlphaNum);
+  const sectionsByClass: Record<string, string[]> = {};
+  for (const cls of classes) {
+    sectionsByClass[cls] = Array.from(sectionsMap.get(cls) || []).sort(sortAlphaNum);
+  }
+
+  return {
+    classes,
+    allSections,
+    sectionsByClass,
+    hasClassMetadata: classes.length > 0 || allSections.length > 0,
+    instructions: Array.from(instructionSet),
+  };
+}
+
+export function filterCsvGuestRowsByClassAndSection(
+  rows: readonly CsvGuestRow[],
+  options: {
+    selectedClass?: string;
+    selectedSections?: readonly string[];
+  }
+): CsvGuestRow[] {
+  const targetClass = (options.selectedClass || '').trim().toLowerCase();
+  const targetSections = new Set(
+    (options.selectedSections || [])
+      .map((s) => s.trim().toLowerCase())
+      .filter((s) => s && s !== 'all')
+  );
+
+  return rows.filter((row) => {
+    const rowClass = (row.className || row.studentClass || '').trim().toLowerCase();
+    const rowSection = (row.sectionName || '').trim().toLowerCase();
+
+    if (targetClass && targetClass !== 'all' && rowClass !== targetClass) {
+      return false;
+    }
+    if (targetSections.size > 0 && !targetSections.has(rowSection)) {
+      return false;
+    }
+    return true;
+  });
+}
+
+export function formatSelectedClassFilterLabel(
+  selectedClass?: string,
+  selectedSections?: readonly string[]
+): string {
+  const cleanClass = (selectedClass || '').trim();
+  const cleanSections = (selectedSections || [])
+    .map((s) => s.trim())
+    .filter((s) => s && s.toLowerCase() !== 'all');
+
+  if (!cleanClass || cleanClass.toLowerCase() === 'all') {
+    if (cleanSections.length === 0) return '';
+    return cleanSections.length === 1
+      ? `Section ${cleanSections[0]}`
+      : `Sections ${cleanSections.join(', ')}`;
+  }
+
+  if (cleanSections.length === 0) {
+    return normalizeInvitationClass(cleanClass);
+  }
+  if (cleanSections.length === 1) {
+    return extractClassAndSection(cleanClass, cleanSections[0]).displayClass;
+  }
+  return normalizeInvitationClass(`${cleanClass} (${cleanSections.join(', ')})`);
 }
 
 function splitFullName(fullName: string): { firstName: string; lastName: string } {
@@ -630,7 +1135,16 @@ export function parseBulkNameLines(
       continue;
     }
 
-    const { namePart, email } = extractEmailFromLine(cleanedLine);
+    const bracketClassMatch = /\s*\[Class:\s*([^\]]+)\]\s*$/i.exec(cleanedLine);
+    const extractedClass = bracketClassMatch
+      ? normalizeInvitationClass(bracketClassMatch[1])
+      : '';
+    const lineWithoutClass = bracketClassMatch
+      ? cleanedLine.slice(0, bracketClassMatch.index).trim()
+      : cleanedLine;
+    if (!lineWithoutClass) continue;
+
+    const { namePart, email } = extractEmailFromLine(lineWithoutClass);
 
     const isAnonymousPhrase = /^nobody(?:'s|s)?\s*name$/i.test(namePart.trim());
 
@@ -660,6 +1174,7 @@ export function parseBulkNameLines(
           firstName: 'Guest',
           lastName: '',
           email,
+          ...(extractedClass ? { studentClass: extractedClass } : {}),
           rowNumber: idx + 1,
         });
         continue;
@@ -672,10 +1187,14 @@ export function parseBulkNameLines(
       continue;
     }
 
+    const classInfo = extractedClass ? extractClassAndSection(extractedClass) : null;
     valid.push({
       firstName,
       lastName,
       ...(email ? { email } : {}),
+      ...(extractedClass ? { studentClass: extractedClass } : {}),
+      ...(classInfo?.className ? { className: classInfo.className } : {}),
+      ...(classInfo?.sectionName ? { sectionName: classInfo.sectionName } : {}),
       rowNumber: idx + 1,
     });
   }
@@ -722,6 +1241,8 @@ export function parseCsvGuestRows(csvText: string): {
   let lastIdx = 1;
   let emailIdx = -1;
   let classIdx = 2;
+  let sectionIdx = -1;
+  let instructionIdx = -1;
 
   for (let idx = 0; idx < lines.length; idx++) {
     const raw = lines[idx];
@@ -732,11 +1253,29 @@ export function parseCsvGuestRows(csvText: string): {
 
     if (!headerDetected && valid.length === 0 && errors.length === 0) {
       const lowerCells = cells.map((c) => c.toLowerCase().trim());
-      const fIdx = lowerCells.findIndex((c) => /^first[\s_-]*name$/.test(c));
-      const lIdx = lowerCells.findIndex((c) => /^last[\s_-]*name$/.test(c));
-      const nIdx = lowerCells.findIndex((c) => /^(?:full[\s_-]*name|name|guest[\s_-]*name)$/.test(c));
-      const eIdx = lowerCells.findIndex((c) => /^(?:email|e-mail|email[\s_-]*address)$/.test(c));
-      const cIdx = lowerCells.findIndex((c) => /^(?:class|grade|section)$/.test(c));
+      const fIdx = lowerCells.findIndex((c) =>
+        /^(?:first[\s_-]*name|student[\s_-]*first[\s_-]*name)$/.test(c)
+      );
+      const lIdx = lowerCells.findIndex((c) =>
+        /^(?:last[\s_-]*name|surname|student[\s_-]*last[\s_-]*name)$/.test(c)
+      );
+      const nIdx = lowerCells.findIndex((c) =>
+        /^(?:full[\s_-]*name|student[\s_-]*name|child[\s_-]*name|name|guest[\s_-]*name|student)$/.test(c)
+      );
+      const eIdx = lowerCells.findIndex((c) =>
+        /^(?:email|e-mail|email[\s_-]*address|mail|parent[\s_-]*email|guardian[\s_-]*email)$/.test(
+          c
+        )
+      );
+      const cIdx = lowerCells.findIndex((c) =>
+        /^(?:class|student[\s_-]*class|class[\s_-]*name|grade|std|standard)$/.test(c)
+      );
+      const sIdx = lowerCells.findIndex((c) =>
+        /^(?:section|sec|div|division|class[\s_-]*section)$/.test(c)
+      );
+      const iIdx = lowerCells.findIndex((c) =>
+        /^(?:class[\s_-]*instruction|instruction|instructions|note|notes|remark|remarks)$/.test(c)
+      );
 
       if (fIdx !== -1 || nIdx !== -1) {
         headerDetected = true;
@@ -745,15 +1284,19 @@ export function parseCsvGuestRows(csvText: string): {
         lastIdx = lIdx;
         emailIdx = eIdx;
         classIdx = cIdx;
+        sectionIdx = sIdx;
+        instructionIdx = iIdx;
         continue;
       }
     }
 
-    // Headered "Name, Email" mode
+    // Headered "Name, Email, Class, Section, ..." mode
     if (headerDetected && nameIdx !== -1) {
       const fullName = (cells[nameIdx] ?? '').trim();
       const rawEmail = emailIdx !== -1 ? (cells[emailIdx] ?? '').trim() : '';
       const rawClass = classIdx !== -1 ? (cells[classIdx] ?? '').trim() : '';
+      const rawSection = sectionIdx !== -1 ? (cells[sectionIdx] ?? '').trim() : '';
+      const rawInstruction = instructionIdx !== -1 ? (cells[instructionIdx] ?? '').trim() : '';
       const { firstName, lastName } = splitFullName(fullName);
       if (!firstName || !sanitizeNameSegment(firstName)) {
         errors.push({
@@ -771,11 +1314,15 @@ export function parseCsvGuestRows(csvText: string): {
         });
         continue;
       }
+      const classMeta = extractClassAndSection(rawClass, rawSection);
       valid.push({
         firstName,
         lastName,
         ...(rawEmail ? { email: normalizeGuestEmail(rawEmail) } : {}),
-        ...(rawClass ? { studentClass: rawClass.replace(/\s+/g, ' ') } : {}),
+        ...(classMeta.displayClass ? { studentClass: classMeta.displayClass } : {}),
+        ...(classMeta.className ? { className: classMeta.className } : {}),
+        ...(classMeta.sectionName ? { sectionName: classMeta.sectionName } : {}),
+        ...(rawInstruction ? { instruction: rawInstruction.replace(/\s+/g, ' ') } : {}),
         rowNumber: idx + 1,
       });
       continue;
@@ -787,6 +1334,8 @@ export function parseCsvGuestRows(csvText: string): {
       const colLast = lastIdx !== -1 ? (cells[lastIdx] ?? '').trim() : '';
       const rawEmail = emailIdx !== -1 ? (cells[emailIdx] ?? '').trim() : '';
       const rawClass = classIdx !== -1 ? (cells[classIdx] ?? '').trim() : '';
+      const rawSection = sectionIdx !== -1 ? (cells[sectionIdx] ?? '').trim() : '';
+      const rawInstruction = instructionIdx !== -1 ? (cells[instructionIdx] ?? '').trim() : '';
 
       if (!colFirst || (lastIdx !== -1 && !colLast)) {
         errors.push({
@@ -812,28 +1361,38 @@ export function parseCsvGuestRows(csvText: string): {
         });
         continue;
       }
+      const classMeta = extractClassAndSection(rawClass, rawSection);
       valid.push({
         firstName: colFirst.replace(/\s+/g, ' '),
         lastName: colLast.replace(/\s+/g, ' '),
         ...(rawEmail ? { email: normalizeGuestEmail(rawEmail) } : {}),
-        ...(rawClass ? { studentClass: rawClass.replace(/\s+/g, ' ') } : {}),
+        ...(classMeta.displayClass ? { studentClass: classMeta.displayClass } : {}),
+        ...(classMeta.className ? { className: classMeta.className } : {}),
+        ...(classMeta.sectionName ? { sectionName: classMeta.sectionName } : {}),
+        ...(rawInstruction ? { instruction: rawInstruction.replace(/\s+/g, ' ') } : {}),
         rowNumber: idx + 1,
       });
       continue;
     }
 
-    // Headerless fallback: detect 2-col "Name, Email" or 3-col "First, Last, Email"
+    // Headerless fallback: detect 2-col "Name, Email" or multi-col "First, Last, ..."
     const col0 = (cells[0] ?? '').trim();
     const col1 = (cells[1] ?? '').trim();
     const col2 = (cells[2] ?? '').trim();
 
-    if (cells.length === 2 && col0 && isValidEmailAddress(col1)) {
+    if (cells.length >= 2 && col0 && isValidEmailAddress(col1)) {
       const { firstName, lastName } = splitFullName(col0);
       if (sanitizeNameSegment(firstName)) {
+        const extraClass = col2 || '';
+        const extraSection = (cells[3] ?? '').trim();
+        const classMeta = extractClassAndSection(extraClass, extraSection);
         valid.push({
           firstName,
           lastName,
           email: normalizeGuestEmail(col1),
+          ...(classMeta.displayClass ? { studentClass: classMeta.displayClass } : {}),
+          ...(classMeta.className ? { className: classMeta.className } : {}),
+          ...(classMeta.sectionName ? { sectionName: classMeta.sectionName } : {}),
           rowNumber: idx + 1,
         });
         continue;
@@ -860,14 +1419,19 @@ export function parseCsvGuestRows(csvText: string): {
       continue;
     }
 
-    const email = isValidEmailAddress(col2) ? normalizeGuestEmail(col2) : undefined;
-    const studentClass = !email && col2 ? col2.replace(/\s+/g, ' ') : undefined;
+    const tailCells = cells.slice(2).map((c) => c.trim());
+    const emailIdxTail = tailCells.findIndex((c) => isValidEmailAddress(c));
+    const email = emailIdxTail !== -1 ? normalizeGuestEmail(tailCells[emailIdxTail]) : undefined;
+    const classTokens = tailCells.filter((_, tIdx) => tIdx !== emailIdxTail).filter(Boolean);
+    const classMeta = extractClassAndSection(classTokens[0], classTokens[1]);
 
     valid.push({
       firstName: col0.replace(/\s+/g, ' '),
       lastName: col1.replace(/\s+/g, ' '),
       ...(email ? { email } : {}),
-      ...(studentClass ? { studentClass } : {}),
+      ...(classMeta.displayClass ? { studentClass: classMeta.displayClass } : {}),
+      ...(classMeta.className ? { className: classMeta.className } : {}),
+      ...(classMeta.sectionName ? { sectionName: classMeta.sectionName } : {}),
       rowNumber: idx + 1,
     });
   }
@@ -1000,6 +1564,7 @@ export interface RealtimeAttendanceRecord {
   firstName: string;
   lastName: string;
   studentClass?: string;
+  cardColor?: InvitationCardColor;
   eventDate?: string;
   eventTime?: string;
   maximumPeople: number;
@@ -1018,6 +1583,7 @@ export interface InsertedEntryPayload {
   first_name?: string;
   last_name?: string;
   student_class?: string;
+  card_color?: string;
   event_date?: string;
   event_time?: string;
   people_entered: number;
@@ -1041,6 +1607,7 @@ export function applyRealtimeEntryUpsert(
     const existing = prevRecords[idx];
     const updatedRow: RealtimeAttendanceRecord = {
       ...existing,
+      cardColor: entry.card_color ? normalizeCardColor(entry.card_color) : existing.cardColor,
       admittedCount: count,
       statusLabel: nextState.statusLabel,
       submissionCount: 1,
@@ -1062,6 +1629,7 @@ export function applyRealtimeEntryUpsert(
       firstName: entry.first_name || '',
       lastName: entry.last_name || '',
       studentClass: entry.student_class || '',
+      cardColor: normalizeCardColor(entry.card_color),
       eventDate: entry.event_date || '',
       eventTime: entry.event_time || '',
       maximumPeople: 2,
@@ -1277,6 +1845,242 @@ export function analyzeEventDateInput(raw: string, defaultYear = 2026): ParsedEv
   return null;
 }
 
+export function normalizeDateColorSlots(
+  rawInput?: string | DateColorSlotSchedule | null
+): DateColorSlotSchedule {
+  let parsedObj: unknown = rawInput;
+  if (typeof rawInput === 'string') {
+    const trimmed = rawInput.trim();
+    if (!trimmed) return {};
+    try {
+      parsedObj = JSON.parse(trimmed);
+    } catch {
+      return {};
+    }
+  }
+  if (!parsedObj || typeof parsedObj !== 'object' || Array.isArray(parsedObj)) {
+    return {};
+  }
+
+  const out: DateColorSlotSchedule = {};
+  for (const [rawDateKey, rawEntry] of Object.entries(parsedObj as Record<string, unknown>)) {
+    const parsedDate = analyzeEventDateInput(rawDateKey);
+    const isoDate = parsedDate?.isoDate;
+    if (!isoDate || !rawEntry || typeof rawEntry !== 'object' || Array.isArray(rawEntry)) {
+      continue;
+    }
+    const entryRec = rawEntry as Record<string, unknown>;
+    const cleanEntry: DateColorSlotEntry = {};
+    for (const color of ['green', 'red', 'blue'] as const) {
+      const val = entryRec[color];
+      if (typeof val === 'string') {
+        const cleanTime = val.trim().replace(/\s+/g, ' ').slice(0, 120);
+        if (cleanTime) {
+          cleanEntry[color] = cleanTime;
+        }
+      }
+    }
+    if (cleanEntry.green || cleanEntry.red || cleanEntry.blue) {
+      out[isoDate] = { ...(out[isoDate] || {}), ...cleanEntry };
+    }
+  }
+  return out;
+}
+
+export function mergeDateColorSlots(
+  savedInput?: string | DateColorSlotSchedule | null
+): DateColorSlotSchedule {
+  const merged: DateColorSlotSchedule = {};
+  for (const [iso, entry] of Object.entries(DEFAULT_DATE_COLOR_SLOTS)) {
+    merged[iso] = { ...entry };
+  }
+  const normalizedSaved = normalizeDateColorSlots(savedInput);
+  for (const [iso, entry] of Object.entries(normalizedSaved)) {
+    merged[iso] = { ...(merged[iso] || {}), ...entry };
+  }
+  return merged;
+}
+
+export function serializeDateColorSlots(schedule: DateColorSlotSchedule): string {
+  const clean = normalizeDateColorSlots(schedule);
+  return JSON.stringify(clean).slice(0, 4800);
+}
+
+export function resolveTimeSlotForDateAndColor(
+  dateInput: string,
+  cardColor?: InvitationCardColor | string | null,
+  schedule: DateColorSlotSchedule = DEFAULT_DATE_COLOR_SLOTS
+): string | null {
+  const parsed = analyzeEventDateInput(dateInput);
+  if (!parsed) return null;
+  const color = normalizeCardColor(cardColor);
+  const slot = schedule?.[parsed.isoDate]?.[color];
+  const clean = typeof slot === 'string' ? slot.trim() : '';
+  return clean || null;
+}
+
+export interface CsvRowValidationIssue {
+  rowNumber: number;
+  guestName: string;
+  missingClass: boolean;
+  missingSection: boolean;
+  missingEmail: boolean;
+  invalidEmail?: string;
+  reason?: string;
+}
+
+export interface CsvImportValidationReport {
+  totalParsedRows: number;
+  completeRows: CsvGuestRow[];
+  incompleteRows: CsvGuestRow[];
+  completeCount: number;
+  incompleteCount: number;
+  missingClassCount: number;
+  missingSectionCount: number;
+  missingEmailCount: number;
+  invalidEmailCount: number;
+  parseErrorCount: number;
+  missingColumns: Array<'Class' | 'Section' | 'Email'>;
+  issues: CsvRowValidationIssue[];
+  hasWarnings: boolean;
+}
+
+export function isCompleteCsvGuestRow(row: CsvGuestRow): boolean {
+  const hasName = Boolean((row.firstName || '').trim());
+  const hasClass = Boolean(
+    (row.className || (!row.sectionName ? row.studentClass : '') || '').trim()
+  );
+  const hasSection = Boolean((row.sectionName || '').trim());
+  const hasEmail = Boolean(row.email && isValidEmailAddress(row.email));
+  return hasName && hasClass && hasSection && hasEmail;
+}
+
+export function validateCsvGuestImport(
+  csvText: string,
+  parsedInput?: { valid: CsvGuestRow[]; errors: CsvParseError[] }
+): CsvImportValidationReport {
+  const parsed = parsedInput || parseCsvGuestRows(csvText);
+  const clean = csvText.replace(/^\uFEFF/, '');
+  const lines = clean.split(/\r?\n/);
+
+  let headerDetected = false;
+  let hasClassCol = false;
+  let hasSectionCol = false;
+  let hasEmailCol = false;
+
+  for (const rawLine of lines) {
+    const trimmed = rawLine.trim();
+    if (!trimmed) continue;
+    const cells = splitCsvLine(trimmed).map((c) => c.toLowerCase().trim());
+    const hasNameHeader = cells.some((c) =>
+      /^(?:first[\s_-]*name|student[\s_-]*first[\s_-]*name|full[\s_-]*name|student[\s_-]*name|child[\s_-]*name|name|guest[\s_-]*name|student)$/.test(
+        c
+      )
+    );
+    if (hasNameHeader) {
+      headerDetected = true;
+      hasClassCol = cells.some((c) =>
+        /^(?:class|student[\s_-]*class|class[\s_-]*name|grade|std|standard)$/.test(c)
+      );
+      hasSectionCol = cells.some((c) =>
+        /^(?:section|sec|div|division|class[\s_-]*section)$/.test(c)
+      );
+      hasEmailCol = cells.some((c) =>
+        /^(?:email|e-mail|email[\s_-]*address|mail|parent[\s_-]*email|guardian[\s_-]*email)$/.test(c)
+      );
+    }
+    break;
+  }
+
+  const completeRows: CsvGuestRow[] = [];
+  const incompleteRows: CsvGuestRow[] = [];
+  const issues: CsvRowValidationIssue[] = [];
+  let missingClassCount = 0;
+  let missingSectionCount = 0;
+  let missingEmailCount = 0;
+  let invalidEmailCount = 0;
+
+  for (const row of parsed.valid) {
+    const missingClass = !(
+      (row.className || (!row.sectionName ? row.studentClass : '') || '').trim()
+    );
+    const missingSection = !((row.sectionName || '').trim());
+    const missingEmail = !(row.email && isValidEmailAddress(row.email));
+
+    if (missingClass) missingClassCount++;
+    if (missingSection) missingSectionCount++;
+    if (missingEmail) missingEmailCount++;
+
+    if (missingClass || missingSection || missingEmail) {
+      incompleteRows.push(row);
+      const missingParts = [
+        ...(missingClass ? ['Class'] : []),
+        ...(missingSection ? ['Section'] : []),
+        ...(missingEmail ? ['Email'] : []),
+      ];
+      issues.push({
+        rowNumber: row.rowNumber,
+        guestName:
+          [row.firstName, row.lastName].filter(Boolean).join(' ').trim() || `Row ${row.rowNumber}`,
+        missingClass,
+        missingSection,
+        missingEmail,
+        reason: `Missing ${missingParts.join(', ')}`,
+      });
+    } else {
+      completeRows.push(row);
+    }
+  }
+
+  for (const err of parsed.errors) {
+    const invalidMatch = /^Invalid email address:\s*(.+)$/i.exec(err.reason);
+    if (invalidMatch) {
+      invalidEmailCount++;
+    }
+    issues.push({
+      rowNumber: err.rowNumber,
+      guestName: `Row ${err.rowNumber}`,
+      missingClass: false,
+      missingSection: false,
+      missingEmail: Boolean(invalidMatch),
+      ...(invalidMatch ? { invalidEmail: invalidMatch[1].trim() } : {}),
+      reason: err.reason,
+    });
+  }
+
+  issues.sort((a, b) => a.rowNumber - b.rowNumber);
+
+  const missingColumns: Array<'Class' | 'Section' | 'Email'> = [];
+  if (headerDetected) {
+    if (!hasClassCol) missingColumns.push('Class');
+    if (!hasSectionCol && missingSectionCount > 0) missingColumns.push('Section');
+    if (!hasEmailCol) missingColumns.push('Email');
+  }
+
+  const parseErrorCount = parsed.errors.length;
+  const hasWarnings =
+    incompleteRows.length > 0 ||
+    parseErrorCount > 0 ||
+    missingColumns.length > 0 ||
+    parsed.valid.length === 0;
+
+  return {
+    totalParsedRows: parsed.valid.length,
+    completeRows,
+    incompleteRows,
+    completeCount: completeRows.length,
+    incompleteCount: incompleteRows.length,
+    missingClassCount,
+    missingSectionCount,
+    missingEmailCount,
+    invalidEmailCount,
+    parseErrorCount,
+    missingColumns,
+    issues,
+    hasWarnings,
+  };
+}
+
 export function formatEntryDatePart(iso?: string | null): string {
   if (!iso) return '—';
   const d = new Date(iso);
@@ -1299,24 +2103,71 @@ export function formatEntryTimePart(iso?: string | null): string {
   });
 }
 
+export interface ColorAttendanceCount {
+  color: InvitationCardColor;
+  label: string;
+  enteredGuests: number;
+  peopleEntered: number;
+  totalInvited: number;
+}
+
+export function computeColorAttendanceBreakdown(
+  records: Array<{
+    cardColor?: string | null;
+    admittedCount: number;
+    status?: string;
+  }>
+): Record<InvitationCardColor, ColorAttendanceCount> {
+  const makeInitial = (color: InvitationCardColor): ColorAttendanceCount => ({
+    color,
+    label: INVITATION_CARD_PALETTES[color].label,
+    enteredGuests: 0,
+    peopleEntered: 0,
+    totalInvited: 0,
+  });
+
+  const summary: Record<InvitationCardColor, ColorAttendanceCount> = {
+    green: makeInitial('green'),
+    red: makeInitial('red'),
+    blue: makeInitial('blue'),
+  };
+
+  for (const rec of records) {
+    const color = normalizeCardColor(rec.cardColor);
+    const bucket = summary[color];
+    if (rec.status !== 'REVOKED') {
+      bucket.totalInvited += 1;
+    }
+    const count = Number.isFinite(rec.admittedCount) ? Math.max(0, rec.admittedCount) : 0;
+    if (count > 0) {
+      bucket.enteredGuests += 1;
+      bucket.peopleEntered += count;
+    }
+  }
+
+  return summary;
+}
+
 export function formatAttendanceCsv(
   records: Array<{
     firstName: string;
     lastName: string;
     uniqueCode: string;
+    cardColor?: InvitationCardColor;
     admittedCount: number;
     lastEntryAt: string | null;
   }>,
   totalPeopleAdmitted: number
 ): string {
-  const header = 'Serial No.,Guest Name,Unique ID,People Entered,Date,Entry Time';
+  const header = 'Serial No.,Guest Name,Unique ID,Card Color,People Entered,Date,Entry Time';
   const rows = records.map((rec, idx) => {
     const guestName = [rec.firstName, rec.lastName].filter(Boolean).join(' ').replace(/"/g, '""');
+    const colorLabel = getInvitationCardPalette(rec.cardColor).label;
     const dateStr = rec.lastEntryAt ? formatEntryDatePart(rec.lastEntryAt) : '';
     const timeStr = rec.lastEntryAt ? formatEntryTimePart(rec.lastEntryAt) : '';
-    return `${idx + 1},"${guestName}","${rec.uniqueCode}",${rec.admittedCount},"${dateStr}","${timeStr}"`;
+    return `${idx + 1},"${guestName}","${rec.uniqueCode}","${colorLabel}",${rec.admittedCount},"${dateStr}","${timeStr}"`;
   });
-  rows.push(`"","TOTAL PEOPLE WHO ENTERED","",${totalPeopleAdmitted},"",""`);
+  rows.push(`"","TOTAL PEOPLE WHO ENTERED","","",${totalPeopleAdmitted},"",""`);
   return [header, ...rows].join('\n');
 }
 
@@ -1329,6 +2180,8 @@ export interface FilterableInvitation {
   lastName: string;
   uniqueCode: string;
   guestEmail?: string;
+  studentClass?: string;
+  cardColor?: InvitationCardColor;
   eventDate?: string;
   status: 'ACTIVE' | 'REVOKED';
   recipientType: RecipientType;
@@ -1375,6 +2228,7 @@ export function filterInvitationsList<T extends FilterableInvitation>(
       reversedName.includes(q) ||
       inv.uniqueCode.toLowerCase().includes(q) ||
       cleanEmail.toLowerCase().includes(q) ||
+      (inv.studentClass || '').toLowerCase().includes(q) ||
       (inv.eventDate || '').toLowerCase().includes(q)
     );
   });
@@ -1388,17 +2242,24 @@ export type AttendancePeopleFilter =
   | 'NOT_CHECKED_IN'
   | 'REVOKED';
 
+export type AttendanceColorFilter = 'ALL' | InvitationCardColor;
+
 export function filterAttendanceRecords<T extends RealtimeAttendanceRecord>(
   records: T[],
   options: {
     searchQuery?: string;
     peopleFilter?: AttendancePeopleFilter;
+    colorFilter?: AttendanceColorFilter;
   }
 ): T[] {
   const q = (options.searchQuery || '').trim().toLowerCase();
   const peopleFilter = options.peopleFilter || 'ALL';
+  const colorFilter = options.colorFilter || 'ALL';
 
   return records.filter((rec) => {
+    const recColor = normalizeCardColor(rec.cardColor);
+    if (colorFilter !== 'ALL' && recColor !== colorFilter) return false;
+
     if (peopleFilter === '1' && rec.admittedCount !== 1) return false;
     if (peopleFilter === '2' && rec.admittedCount !== 2) return false;
     if (peopleFilter === 'NOT_CHECKED_IN' && !(rec.status === 'ACTIVE' && rec.admittedCount === 0)) {
@@ -1413,10 +2274,14 @@ export function filterAttendanceRecords<T extends RealtimeAttendanceRecord>(
 
     const fullName = `${rec.firstName} ${rec.lastName}`.trim().toLowerCase();
     const reversedName = `${rec.lastName} ${rec.firstName}`.trim().toLowerCase();
+    const colorLabel = getInvitationCardPalette(recColor).label.toLowerCase();
     return (
       fullName.includes(q) ||
       reversedName.includes(q) ||
-      rec.uniqueCode.toLowerCase().includes(q)
+      rec.uniqueCode.toLowerCase().includes(q) ||
+      (rec.studentClass || '').toLowerCase().includes(q) ||
+      colorLabel === q ||
+      colorLabel.includes(q)
     );
   });
 }
@@ -1640,3 +2505,78 @@ export async function runConcurrentTasks<T, R>(
   await Promise.all(Array.from({ length: limit }, () => runWorker()));
   return results;
 }
+
+export type InvitationTaskSource = 'single' | 'bulk' | 'csv';
+
+export interface InvitationSendTask {
+  id: string;
+  source: InvitationTaskSource;
+  label: string;
+  invitationIds: string[];
+  createdAt: string;
+}
+
+export function createInvitationSendTask(
+  source: InvitationTaskSource,
+  label: string,
+  createdInvitations: ReadonlyArray<{ id: string }>,
+  createdAt = new Date().toISOString()
+): InvitationSendTask | null {
+  const uniqueIds: string[] = [];
+  const seen = new Set<string>();
+  for (const inv of createdInvitations) {
+    const id = String(inv?.id || '').trim();
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    uniqueIds.push(id);
+  }
+  if (uniqueIds.length === 0) return null;
+
+  return {
+    id: `task_${source}_${Date.now()}_${uniqueIds.length}`,
+    source,
+    label: label.trim() || (uniqueIds.length === 1 ? 'Single Invitation' : 'Generated Batch'),
+    invitationIds: uniqueIds,
+    createdAt,
+  };
+}
+
+export function resolveScopedTaskInvitations<
+  T extends {
+    id: string;
+    status: 'ACTIVE' | 'REVOKED';
+    guestEmail?: string;
+    emailedAt?: string | null;
+  }
+>(
+  allInvitations: readonly T[],
+  task: InvitationSendTask | null
+): {
+  taskInvitations: T[];
+  emailable: T[];
+  unsentEmailable: T[];
+  alreadySentCount: number;
+} {
+  if (!task || task.invitationIds.length === 0) {
+    return {
+      taskInvitations: [],
+      emailable: [],
+      unsentEmailable: [],
+      alreadySentCount: 0,
+    };
+  }
+
+  const allowedIds = new Set(task.invitationIds);
+  const taskInvitations = allInvitations.filter((inv) => allowedIds.has(inv.id));
+  const emailable = taskInvitations.filter(
+    (inv) => inv.status === 'ACTIVE' && isValidEmailAddress(inv.guestEmail || '')
+  );
+  const unsentEmailable = emailable.filter((inv) => !inv.emailedAt);
+  return {
+    taskInvitations,
+    emailable,
+    unsentEmailable,
+    alreadySentCount: emailable.length - unsentEmailable.length,
+  };
+}
+

@@ -61,7 +61,7 @@ interface AuthContextValue {
   gmailAccountEmail: string | null;
   clearAuthError: () => void;
   loginWithGoogle: () => Promise<boolean>;
-  connectGmail: () => Promise<GmailAuthorizeResult>;
+  connectGmail: (options?: { selectAccount?: boolean }) => Promise<GmailAuthorizeResult>;
   getGmailAccessToken: () => string | null;
   clearGmailAccessToken: () => void;
   signOut: () => Promise<void>;
@@ -179,7 +179,12 @@ function loadGisScript(): Promise<boolean> {
   });
 }
 
-function requestGisGmailToken(clientId: string, loginHint?: string): Promise<GmailAuthorizeResult> {
+function requestGisGmailToken(
+  clientId: string,
+  options?: { loginHint?: string; selectAccount?: boolean }
+): Promise<GmailAuthorizeResult> {
+  const loginHint = options?.loginHint;
+  const selectAccount = Boolean(options?.selectAccount);
   return new Promise((resolve) => {
     const oauth2 = window.google?.accounts?.oauth2;
     if (!oauth2?.initTokenClient) {
@@ -200,8 +205,8 @@ function requestGisGmailToken(clientId: string, loginHint?: string): Promise<Gma
     try {
       const client = oauth2.initTokenClient({
         client_id: clientId,
-        scope: GMAIL_SEND_SCOPE,
-        hint: loginHint || undefined,
+        scope: `${GMAIL_SEND_SCOPE} openid email profile`,
+        hint: !selectAccount && loginHint ? loginHint : undefined,
         callback: (response) => {
           if (response.access_token) {
             finish({ accessToken: response.access_token });
@@ -227,8 +232,8 @@ function requestGisGmailToken(clientId: string, loginHint?: string): Promise<Gma
       });
 
       client.requestAccessToken({
-        prompt: 'consent',
-        hint: loginHint || undefined,
+        prompt: selectAccount ? 'select_account consent' : 'consent',
+        hint: !selectAccount && loginHint ? loginHint : undefined,
       });
     } catch (err: unknown) {
       finish({
@@ -267,11 +272,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  const lastSyncedUserKeyRef = React.useRef<string | null>(null);
+
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (firebaseUser) {
+        const nextKey = `${firebaseUser.uid}::${(firebaseUser.email || '').toLowerCase()}`;
+        if (lastSyncedUserKeyRef.current && lastSyncedUserKeyRef.current !== nextKey) {
+          cachedGmailAccessToken = null;
+          cachedGmailTokenExpiresAt = 0;
+          setHasGmailAccess(false);
+          setGmailAccountEmail(null);
+        }
+        lastSyncedUserKeyRef.current = nextKey;
         await syncFirebaseUser(firebaseUser);
       } else {
+        lastSyncedUserKeyRef.current = null;
         cachedGmailAccessToken = null;
         cachedGmailTokenExpiresAt = 0;
         setHasGmailAccess(false);
@@ -298,93 +314,106 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [syncFirebaseUser]);
 
-  const connectGmail = useCallback(async (): Promise<GmailAuthorizeResult> => {
-    setAuthError('');
-    const oauthClientId = (firebaseConfig.oAuthClientId || '').trim();
-    const loginHint = auth.currentUser?.email || account?.email || undefined;
+  const connectGmail = useCallback(
+    async (options?: { selectAccount?: boolean }): Promise<GmailAuthorizeResult> => {
+      setAuthError('');
+      const selectAccount = Boolean(options?.selectAccount);
+      const oauthClientId = (firebaseConfig.oAuthClientId || '').trim();
+      const loginHint = selectAccount
+        ? undefined
+        : auth.currentUser?.email || account?.email || undefined;
 
-    // Primary path: Firebase Auth popup with dedicated gmail.send provider (allowlisted on AI Studio preview)
-    let firebaseFailureReason = '';
-    try {
-      const gmailProvider = new GoogleAuthProvider();
-      gmailProvider.addScope(GMAIL_SEND_SCOPE);
-      gmailProvider.setCustomParameters({
-        prompt: 'consent',
-        ...(loginHint ? { login_hint: loginHint } : {}),
-      });
+      // Primary path: Firebase Auth popup with dedicated gmail.send provider
+      let firebaseFailureReason = '';
+      try {
+        const gmailProvider = new GoogleAuthProvider();
+        gmailProvider.addScope(GMAIL_SEND_SCOPE);
+        gmailProvider.setCustomParameters({
+          prompt: selectAccount ? 'select_account consent' : 'consent',
+          ...(loginHint ? { login_hint: loginHint } : {}),
+        });
 
-      let cred;
-      if (auth.currentUser) {
-        try {
-          cred = await reauthenticateWithPopup(auth.currentUser, gmailProvider);
-        } catch (reauthErr: unknown) {
-          const code = (reauthErr as { code?: string })?.code;
-          if (code === 'auth/user-mismatch' || code === 'auth/requires-recent-login') {
+        let cred;
+        if (auth.currentUser && !selectAccount) {
+          try {
+            cred = await reauthenticateWithPopup(auth.currentUser, gmailProvider);
+          } catch (reauthErr: unknown) {
+            const code = (reauthErr as { code?: string })?.code;
+            if (
+              code === 'auth/popup-closed-by-user' ||
+              code === 'auth/cancelled-popup-request'
+            ) {
+              throw reauthErr;
+            }
             cred = await signInWithPopup(auth, gmailProvider);
-          } else {
-            throw reauthErr;
           }
+        } else {
+          cred = await signInWithPopup(auth, gmailProvider);
         }
-      } else {
-        cred = await signInWithPopup(auth, gmailProvider);
-      }
 
-      const oauthCred = GoogleAuthProvider.credentialFromResult(cred);
-      if (oauthCred?.accessToken) {
-        const verified = await verifyGmailAccessToken(oauthCred.accessToken);
-        if (verified.ok) {
-          const resolvedEmail = (verified.email || cred.user.email || loginHint || '').trim().toLowerCase() || null;
-          cachedGmailAccessToken = oauthCred.accessToken;
-          cachedGmailTokenExpiresAt = Date.now() + verified.expiresInSeconds * 1000;
-          setHasGmailAccess(true);
-          setGmailAccountEmail(resolvedEmail);
-          await syncFirebaseUser(cred.user);
-          return { accessToken: cachedGmailAccessToken, email: resolvedEmail };
-        }
-        firebaseFailureReason = verified.error;
-      } else {
-        firebaseFailureReason =
-          'Google sign-in succeeded, but Gmail send permission was not checked.';
-      }
-    } catch (err: unknown) {
-      const code = (err as { code?: string })?.code;
-      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
-        return { accessToken: null, error: formatReadableAuthError(err) };
-      }
-      firebaseFailureReason = formatReadableAuthError(err);
-    }
-
-    // Secondary fallback: Google Identity Services token client (lazy-loaded only when needed)
-    if (oauthClientId) {
-      const loaded = await loadGisScript();
-      if (loaded) {
-        const gisResult = await requestGisGmailToken(oauthClientId, loginHint);
-        if (gisResult.accessToken) {
-          const verified = await verifyGmailAccessToken(gisResult.accessToken);
+        const oauthCred = GoogleAuthProvider.credentialFromResult(cred);
+        if (oauthCred?.accessToken) {
+          const verified = await verifyGmailAccessToken(oauthCred.accessToken);
           if (verified.ok) {
-            const resolvedEmail = (verified.email || loginHint || '').trim().toLowerCase() || null;
-            cachedGmailAccessToken = gisResult.accessToken;
+            const resolvedEmail =
+              (verified.email || cred.user.email || loginHint || '').trim().toLowerCase() || null;
+            cachedGmailAccessToken = oauthCred.accessToken;
             cachedGmailTokenExpiresAt = Date.now() + verified.expiresInSeconds * 1000;
             setHasGmailAccess(true);
             setGmailAccountEmail(resolvedEmail);
+            await syncFirebaseUser(cred.user);
             return { accessToken: cachedGmailAccessToken, email: resolvedEmail };
           }
-          return { accessToken: null, error: verified.error };
+          firebaseFailureReason = verified.error;
+        } else {
+          firebaseFailureReason =
+            'Google sign-in succeeded, but Gmail send permission was not returned.';
         }
-        return {
-          accessToken: null,
-          error: gisResult.error || firebaseFailureReason || 'Gmail send permission was not granted.',
-        };
+      } catch (err: unknown) {
+        const code = (err as { code?: string })?.code;
+        if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+          return { accessToken: null, error: formatReadableAuthError(err) };
+        }
+        firebaseFailureReason = formatReadableAuthError(err);
       }
-    }
 
-    return {
-      accessToken: null,
-      error:
-        firebaseFailureReason ||
-        'Gmail send authorization was not granted. Please allow popups and check the Gmail send permission box.',
-    };
-  }, [account?.email, syncFirebaseUser]);
+      // Secondary fallback: Google Identity Services token client (works across any Google account)
+      if (oauthClientId) {
+        const loaded = await loadGisScript();
+        if (loaded) {
+          const gisResult = await requestGisGmailToken(oauthClientId, {
+            loginHint,
+            selectAccount,
+          });
+          if (gisResult.accessToken) {
+            const verified = await verifyGmailAccessToken(gisResult.accessToken);
+            if (verified.ok) {
+              const resolvedEmail =
+                (verified.email || loginHint || account?.email || '').trim().toLowerCase() || null;
+              cachedGmailAccessToken = gisResult.accessToken;
+              cachedGmailTokenExpiresAt = Date.now() + verified.expiresInSeconds * 1000;
+              setHasGmailAccess(true);
+              setGmailAccountEmail(resolvedEmail);
+              return { accessToken: cachedGmailAccessToken, email: resolvedEmail };
+            }
+            return { accessToken: null, error: verified.error };
+          }
+          return {
+            accessToken: null,
+            error: gisResult.error || firebaseFailureReason || 'Gmail send permission was not granted.',
+          };
+        }
+      }
+
+      return {
+        accessToken: null,
+        error:
+          firebaseFailureReason ||
+          'Gmail send authorization was not granted. Please allow popups and check the Gmail send permission box.',
+      };
+    },
+    [account?.email, syncFirebaseUser]
+  );
 
   const getGmailAccessToken = useCallback((): string | null => {
     if (!cachedGmailAccessToken) return null;

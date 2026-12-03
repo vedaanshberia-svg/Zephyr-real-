@@ -10,7 +10,7 @@ export interface AdminSessionContext {
   hasGmailAccess: boolean;
   gmailAccountEmail: string | null;
   getToken: () => Promise<string>;
-  connectGmail: () => Promise<GmailAuthorizeResult>;
+  connectGmail: (options?: { selectAccount?: boolean }) => Promise<GmailAuthorizeResult>;
   getGmailAccessToken: () => string | null;
   clearGmailAccessToken: () => void;
   handleSignOut: () => Promise<void>;

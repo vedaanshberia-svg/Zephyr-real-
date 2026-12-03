@@ -12,6 +12,9 @@ import firebaseConfig from '../../firebase-applet-config.json';
 import {
   DEFAULT_EVENT_CONFIG,
   formatDisplayVenue,
+  InvitationCardColor,
+  normalizeCardColor,
+  normalizeInvitationClass,
   normalizeRecipientType,
   RecipientType,
 } from './zephyrLogic';
@@ -26,6 +29,8 @@ export interface PublicGatePass {
   firstName: string;
   lastName: string;
   recipientType: RecipientType;
+  studentClass: string;
+  cardColor: InvitationCardColor;
   eventDate: string;
   eventTime: string;
   eventVenue: string;
@@ -60,6 +65,8 @@ function mapPassDoc(id: string, d: Record<string, unknown>, fallbackCode = ''): 
     firstName: String(d.firstName || ''),
     lastName: String(d.lastName || ''),
     recipientType: normalizeRecipientType(String(d.recipientType || 'parent')),
+    studentClass: normalizeInvitationClass(String(d.studentClass || '')),
+    cardColor: normalizeCardColor(String(d.cardColor || 'green')),
     eventDate: String(d.eventDate || DEFAULT_EVENT_CONFIG.eventDate),
     eventTime: String(d.eventTime || DEFAULT_EVENT_CONFIG.eventTime),
     eventVenue: formatDisplayVenue(String(d.eventVenue || '')),

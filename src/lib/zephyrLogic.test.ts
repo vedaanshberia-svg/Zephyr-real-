@@ -386,13 +386,14 @@ test('parseBulkNameLines supports email-only and Nobody name lines and scales cl
   assert.equal(bulk1500.valid[1499].email, 'guest1500@example.com');
 });
 
-test('formatAttendanceCsv includes Date, Entry Time, Guest Name, Unique ID, and People Entered', () => {
+test('formatAttendanceCsv includes Date, Entry Time, Guest Name, Unique ID, Card Color, and People Entered', () => {
   const csv = formatAttendanceCsv(
     [
       {
         firstName: 'Aarav',
         lastName: 'Sharma',
         uniqueCode: 'ZEPHYR_26_AARAV_SHARMA_ABC123',
+        cardColor: 'red',
         admittedCount: 2,
         lastEntryAt: '2026-12-23T08:15:00.000Z',
       },
@@ -400,9 +401,9 @@ test('formatAttendanceCsv includes Date, Entry Time, Guest Name, Unique ID, and 
     2
   );
   const lines = csv.split('\n');
-  assert.equal(lines[0], 'Serial No.,Guest Name,Unique ID,People Entered,Date,Entry Time');
-  assert.match(lines[1], /^1,"Aarav Sharma","ZEPHYR_26_AARAV_SHARMA_ABC123",2,"23 Dec 2026","/);
-  assert.match(lines[2], /"TOTAL PEOPLE WHO ENTERED","",2,"",""/);
+  assert.equal(lines[0], 'Serial No.,Guest Name,Unique ID,Card Color,People Entered,Date,Entry Time');
+  assert.match(lines[1], /^1,"Aarav Sharma","ZEPHYR_26_AARAV_SHARMA_ABC123","Red",2,"23 Dec 2026","/);
+  assert.match(lines[2], /"TOTAL PEOPLE WHO ENTERED","","",2,"",""/);
 });
 
 test('buildGmailRawMessage encodes URL-safe base64 RFC 2822 message with Vedaansh Beria sender and PDF attachment', () => {
@@ -829,3 +830,542 @@ test('buildGmailRawMessage includes RFC 2387 type="multipart/alternative" and Fr
   assert.match(decoded, /From: "Vedaansh Beria" <vedaanshberia@gmail\.com>/);
   assert.match(decoded, /To: parent@example\.com/);
 });
+
+import {
+  getInvitationCardPalette,
+  INVITATION_CARD_COLOR_OPTIONS,
+  normalizeCardColor,
+  normalizeInvitationClass,
+} from './zephyrLogic';
+
+test('pastel invitation card palettes support green, red, and blue with distinct colors', () => {
+  assert.equal(normalizeCardColor(undefined), 'green');
+  assert.equal(normalizeCardColor('RED'), 'red');
+  assert.equal(normalizeCardColor(' Blue '), 'blue');
+  assert.equal(normalizeCardColor('purple'), 'green');
+
+  assert.deepEqual(
+    INVITATION_CARD_COLOR_OPTIONS.map((p) => p.id),
+    ['green', 'red', 'blue']
+  );
+
+  const green = getInvitationCardPalette('green');
+  const red = getInvitationCardPalette('red');
+  const blue = getInvitationCardPalette('blue');
+
+  assert.notEqual(green.cardGradient[1], red.cardGradient[1]);
+  assert.notEqual(red.cardGradient[1], blue.cardGradient[1]);
+  assert.notEqual(green.cardGradient[1], blue.cardGradient[1]);
+  assert.notEqual(green.noteCardBg, red.noteCardBg);
+  assert.notEqual(red.passCardBorder, blue.passCardBorder);
+  assert.equal(red.label, 'Red');
+  assert.equal(blue.label, 'Blue');
+  assert.equal(green.label, 'Green');
+});
+
+test('normalizeInvitationClass, bulk [Class: ...] parsing, and class search filters work reliably', () => {
+  assert.equal(normalizeInvitationClass('  Class   8A  '), 'Class 8A');
+  assert.equal(normalizeInvitationClass(''), '');
+
+  const parsedBulk = parseBulkNameLines(
+    [
+      'Aarav Sharma, aarav@example.com [Class: Grade 9A]',
+      'Diya Nair [Class: Class 10B]',
+      'Rohan Das',
+    ].join('\n')
+  );
+  assert.equal(parsedBulk.valid.length, 3);
+  assert.equal(parsedBulk.valid[0].email, 'aarav@example.com');
+  assert.equal(parsedBulk.valid[0].studentClass, 'Grade 9A');
+  assert.equal(parsedBulk.valid[1].firstName, 'Diya');
+  assert.equal(parsedBulk.valid[1].lastName, 'Nair');
+  assert.equal(parsedBulk.valid[1].studentClass, 'Class 10B');
+  assert.equal(parsedBulk.valid[2].studentClass, undefined);
+
+  const filteredInv = filterInvitationsList(
+    [
+      {
+        firstName: 'Aarav',
+        lastName: 'Sharma',
+        uniqueCode: 'ZEPHYR_26_AARAV_111AAA',
+        studentClass: 'Grade 9A',
+        cardColor: 'red',
+        status: 'ACTIVE',
+        recipientType: 'parent',
+      },
+      {
+        firstName: 'Diya',
+        lastName: 'Nair',
+        uniqueCode: 'ZEPHYR_26_DIYA_222BBB',
+        studentClass: 'Class 8B',
+        cardColor: 'blue',
+        status: 'ACTIVE',
+        recipientType: 'parent',
+      },
+    ],
+    { searchQuery: 'grade 9a' }
+  );
+  assert.equal(filteredInv.length, 1);
+  assert.equal(filteredInv[0].uniqueCode, 'ZEPHYR_26_AARAV_111AAA');
+
+  const filteredAtt = filterAttendanceRecords(
+    [
+      {
+        id: 'p1',
+        uniqueCode: 'ZEPHYR_26_AARAV_111AAA',
+        firstName: 'Aarav',
+        lastName: 'Sharma',
+        studentClass: 'Grade 9A',
+        maximumPeople: 2,
+        admittedCount: 0,
+        status: 'ACTIVE',
+        statusLabel: 'Unused',
+        submissionCount: 0,
+        lastEntryAt: null,
+      },
+    ],
+    { searchQuery: '9a', peopleFilter: 'ENTERED' }
+  );
+  assert.equal(filteredAtt.length, 1);
+});
+
+import {
+  extractClassAndSection,
+  filterCsvGuestRowsByClassAndSection,
+  formatSelectedClassFilterLabel,
+  summarizeCsvClassesAndSections,
+} from './zephyrLogic';
+
+test('extractClassAndSection handles separate Class + Section, combined 8A, Roman numerals, and avoids doubling', () => {
+  assert.deepEqual(extractClassAndSection('Class 8', 'A'), {
+    className: 'Class 8',
+    sectionName: 'A',
+    displayClass: 'Class 8A',
+  });
+  assert.deepEqual(extractClassAndSection('8A'), {
+    className: 'Class 8',
+    sectionName: 'A',
+    displayClass: 'Class 8A',
+  });
+  assert.deepEqual(extractClassAndSection('Grade 10-B'), {
+    className: 'Grade 10',
+    sectionName: 'B',
+    displayClass: 'Grade 10B',
+  });
+  assert.deepEqual(extractClassAndSection('VIII-C'), {
+    className: 'Class VIII',
+    sectionName: 'C',
+    displayClass: 'Class VIIIC',
+  });
+  // Must not split Roman numerals like IX or XI into class + section
+  assert.deepEqual(extractClassAndSection('IX'), {
+    className: 'Class IX',
+    sectionName: '',
+    displayClass: 'Class IX',
+  });
+  assert.deepEqual(extractClassAndSection('Class 8A', 'A'), {
+    className: 'Class 8',
+    sectionName: 'A',
+    displayClass: 'Class 8A',
+  });
+});
+
+test('parseCsvGuestRows parses Class, Section, and Class Instruction columns and filters cleanly across 1500+ rows', () => {
+  const csv = [
+    'Student Name, Email, Class, Section, Class Instruction',
+    'Aarav Sharma, aarav@school.org, 8, A, Report at Gate 2 by 1:15 PM',
+    'Diya Nair, diya@school.org, Class 8, B, Report at Gate 2 by 1:15 PM',
+    'Rohan Kulkarni, rohan@school.org, Class 9, A, Auditorium seating',
+    'Meera Rao, meera@school.org, 10C, , Main stage',
+  ].join('\n');
+
+  const parsed = parseCsvGuestRows(csv);
+  assert.equal(parsed.errors.length, 0);
+  assert.equal(parsed.valid.length, 4);
+  assert.deepEqual(
+    parsed.valid.map((r) => [r.className, r.sectionName, r.studentClass, r.instruction]),
+    [
+      ['Class 8', 'A', 'Class 8A', 'Report at Gate 2 by 1:15 PM'],
+      ['Class 8', 'B', 'Class 8B', 'Report at Gate 2 by 1:15 PM'],
+      ['Class 9', 'A', 'Class 9A', 'Auditorium seating'],
+      ['Class 10', 'C', 'Class 10C', 'Main stage'],
+    ]
+  );
+
+  const summary = summarizeCsvClassesAndSections(parsed.valid);
+  assert.deepEqual(summary.classes, ['Class 8', 'Class 9', 'Class 10']);
+  assert.deepEqual(summary.allSections, ['A', 'B', 'C']);
+  assert.deepEqual(summary.sectionsByClass['Class 8'], ['A', 'B']);
+  assert.deepEqual(summary.sectionsByClass['Class 9'], ['A']);
+  assert.equal(summary.hasClassMetadata, true);
+  assert.equal(summary.instructions.length, 3);
+
+  const class8A = filterCsvGuestRowsByClassAndSection(parsed.valid, {
+    selectedClass: 'Class 8',
+    selectedSections: ['A'],
+  });
+  assert.equal(class8A.length, 1);
+  assert.equal(class8A[0].firstName, 'Aarav');
+
+  const class8AB = filterCsvGuestRowsByClassAndSection(parsed.valid, {
+    selectedClass: 'Class 8',
+    selectedSections: ['A', 'B'],
+  });
+  assert.equal(class8AB.length, 2);
+
+  assert.equal(formatSelectedClassFilterLabel('Class 8', ['A']), 'Class 8A');
+  assert.equal(formatSelectedClassFilterLabel('Class 8', ['A', 'B']), 'Class 8 (A, B)');
+  assert.equal(formatSelectedClassFilterLabel('', ['A']), 'Section A');
+
+  // Verify 1,500-row CSV parsing + filtering speed & accuracy
+  const largeLines = ['First Name, Last Name, Email, Class, Section'];
+  for (let i = 0; i < 1500; i++) {
+    const cls = i % 3 === 0 ? '8' : i % 3 === 1 ? '9' : '10';
+    const sec = i % 2 === 0 ? 'A' : 'B';
+    largeLines.push(`Student${i}, Family${i}, student${i}@school.org, ${cls}, ${sec}`);
+  }
+  const largeParsed = parseCsvGuestRows(largeLines.join('\n'));
+  assert.equal(largeParsed.valid.length, 1500);
+  const only8A = filterCsvGuestRowsByClassAndSection(largeParsed.valid, {
+    selectedClass: 'Class 8',
+    selectedSections: ['A'],
+  });
+  assert.equal(only8A.length, 250);
+  assert.ok(only8A.every((r) => r.studentClass === 'Class 8A'));
+});
+
+import {
+  createInvitationSendTask,
+  resolveScopedTaskInvitations,
+} from './zephyrLogic';
+
+test('createInvitationSendTask and resolveScopedTaskInvitations strictly isolate sending to that task only', () => {
+  assert.equal(createInvitationSendTask('single', 'Empty', []), null);
+
+  const task = createInvitationSendTask(
+    'csv',
+    'CSV · Class 8A',
+    [{ id: 'inv-new-1' }, { id: 'inv-new-2' }, { id: 'inv-new-1' }, { id: 'inv-new-3' }],
+    '2026-12-02T01:00:00.000Z'
+  );
+  assert.ok(task);
+  assert.deepEqual(task.invitationIds, ['inv-new-1', 'inv-new-2', 'inv-new-3']);
+
+  const allInvitations = [
+    {
+      id: 'inv-old-unsent',
+      status: 'ACTIVE' as const,
+      guestEmail: 'old.unrelated@school.org',
+      emailedAt: null,
+    },
+    {
+      id: 'inv-new-1',
+      status: 'ACTIVE' as const,
+      guestEmail: 'aarav@school.org',
+      emailedAt: null,
+    },
+    {
+      id: 'inv-new-2',
+      status: 'ACTIVE' as const,
+      guestEmail: 'diya@school.org',
+      emailedAt: '2026-12-02T01:05:00.000Z',
+    },
+    {
+      id: 'inv-new-3',
+      status: 'REVOKED' as const,
+      guestEmail: 'revoked@school.org',
+      emailedAt: null,
+    },
+  ];
+
+  const scoped = resolveScopedTaskInvitations(allInvitations, task);
+  assert.deepEqual(
+    scoped.taskInvitations.map((r) => r.id),
+    ['inv-new-1', 'inv-new-2', 'inv-new-3']
+  );
+  // Old unrelated unsent invitation MUST never appear in task targets
+  assert.equal(scoped.emailable.length, 2);
+  assert.deepEqual(
+    scoped.unsentEmailable.map((r) => r.id),
+    ['inv-new-1']
+  );
+  assert.equal(scoped.alreadySentCount, 1);
+
+  const emptyScoped = resolveScopedTaskInvitations(allInvitations, null);
+  assert.deepEqual(emptyScoped, {
+    taskInvitations: [],
+    emailable: [],
+    unsentEmailable: [],
+    alreadySentCount: 0,
+  });
+});
+
+import { computeColorAttendanceBreakdown } from './zephyrLogic';
+
+test('computeColorAttendanceBreakdown and colorFilter accurately aggregate and filter by pastel invitation color', () => {
+  const records = [
+    {
+      id: 'p1',
+      uniqueCode: 'ZEPHYR_26_AARAV_111AAA',
+      firstName: 'Aarav',
+      lastName: 'Sharma',
+      cardColor: 'red' as const,
+      maximumPeople: 2,
+      admittedCount: 2,
+      status: 'ACTIVE' as const,
+      statusLabel: 'Complete' as const,
+      submissionCount: 1,
+      lastEntryAt: '2026-12-23T08:15:00.000Z',
+    },
+    {
+      id: 'p2',
+      uniqueCode: 'ZEPHYR_26_DIYA_222BBB',
+      firstName: 'Diya',
+      lastName: 'Nair',
+      cardColor: 'green' as const,
+      maximumPeople: 2,
+      admittedCount: 1,
+      status: 'ACTIVE' as const,
+      statusLabel: 'Partial' as const,
+      submissionCount: 1,
+      lastEntryAt: '2026-12-23T08:30:00.000Z',
+    },
+    {
+      id: 'p3',
+      uniqueCode: 'ZEPHYR_26_KABIR_333CCC',
+      firstName: 'Kabir',
+      lastName: 'Verma',
+      cardColor: 'blue' as const,
+      maximumPeople: 2,
+      admittedCount: 0,
+      status: 'ACTIVE' as const,
+      statusLabel: 'Unused' as const,
+      submissionCount: 0,
+      lastEntryAt: null,
+    },
+    {
+      id: 'p4',
+      uniqueCode: 'ZEPHYR_26_REVOKED_444DDD',
+      firstName: 'Rohan',
+      lastName: 'Das',
+      cardColor: 'red' as const,
+      maximumPeople: 2,
+      admittedCount: 0,
+      status: 'REVOKED' as const,
+      statusLabel: 'Revoked' as const,
+      submissionCount: 0,
+      lastEntryAt: null,
+    },
+  ];
+
+  const breakdown = computeColorAttendanceBreakdown(records);
+  assert.deepEqual(breakdown.red, {
+    color: 'red',
+    label: 'Red',
+    enteredGuests: 1,
+    peopleEntered: 2,
+    totalInvited: 1, // Revoked excluded from totalInvited
+  });
+  assert.deepEqual(breakdown.green, {
+    color: 'green',
+    label: 'Green',
+    enteredGuests: 1,
+    peopleEntered: 1,
+    totalInvited: 1,
+  });
+  assert.deepEqual(breakdown.blue, {
+    color: 'blue',
+    label: 'Blue',
+    enteredGuests: 0,
+    peopleEntered: 0,
+    totalInvited: 1,
+  });
+
+  // Filter by color
+  const onlyRed = filterAttendanceRecords(records, { colorFilter: 'red' });
+  assert.equal(onlyRed.length, 2);
+  assert.ok(onlyRed.every((r) => r.cardColor === 'red'));
+
+  const onlyGreen = filterAttendanceRecords(records, { colorFilter: 'green' });
+  assert.equal(onlyGreen.length, 1);
+  assert.equal(onlyGreen[0].firstName, 'Diya');
+
+  // Search by color name (e.g. "blue")
+  const searchBlue = filterAttendanceRecords(records, { searchQuery: 'blue' });
+  assert.equal(searchBlue.length, 1);
+  assert.equal(searchBlue[0].firstName, 'Kabir');
+});
+
+import {
+  DEFAULT_DATE_COLOR_SLOTS,
+  mergeDateColorSlots,
+  resolveTimeSlotForDateAndColor,
+  serializeDateColorSlots,
+  validateCsvGuestImport,
+} from './zephyrLogic';
+import {
+  classifyGmailHttpError,
+  EmailQueueManager,
+} from './emailQueueWorker';
+
+test('resolveTimeSlotForDateAndColor resolves 9th December 2026 timings for Green, Red, and Blue automatically', () => {
+  const schedule = mergeDateColorSlots(DEFAULT_DATE_COLOR_SLOTS);
+
+  // All 9 Dec 2026 input formats should map automatically
+  assert.equal(
+    resolveTimeSlotForDateAndColor('9th December 2026', 'green', schedule),
+    '9:20 AM – 12:15 PM'
+  );
+  assert.equal(
+    resolveTimeSlotForDateAndColor('2026-12-09', 'red', schedule),
+    '9:30 AM – 12:30 PM'
+  );
+  assert.equal(
+    resolveTimeSlotForDateAndColor('Wednesday, 9 December 2026', 'blue', schedule),
+    '1:15 AM – 4:00 PM'
+  );
+
+  // Custom date override + serialization round-trip
+  const custom = mergeDateColorSlots(
+    serializeDateColorSlots({
+      ...schedule,
+      '2026-12-10': {
+        green: '10:00 AM – 1:00 PM',
+        red: '1:30 PM – 4:30 PM',
+        blue: '5:00 PM – 7:30 PM',
+      },
+    })
+  );
+  assert.equal(
+    resolveTimeSlotForDateAndColor('10 December 2026', 'red', custom),
+    '1:30 PM – 4:30 PM'
+  );
+  // Unconfigured date returns null
+  assert.equal(
+    resolveTimeSlotForDateAndColor('Wednesday, 23 December 2026', 'green', custom),
+    null
+  );
+});
+
+test('validateCsvGuestImport detects missing Class, Section, Email, invalid Email, and scales to 3,200+ rows', () => {
+  const csvWithIssues = [
+    'Name,Class,Section,Email',
+    'Aarav Sharma,8,A,aarav@example.com',
+    'Diya Nair,,B,diya@example.com',
+    'Rohan Das,9,,rohan@example.com',
+    'Meera Rao,10,C,',
+    'Kabir Verma,8,A,not-an-email',
+  ].join('\n');
+
+  const report = validateCsvGuestImport(csvWithIssues);
+  assert.equal(report.hasWarnings, true);
+  assert.equal(report.totalParsedRows, 4);
+  assert.equal(report.completeCount, 1);
+  assert.equal(report.incompleteCount, 3);
+  assert.equal(report.missingClassCount, 1);
+  assert.equal(report.missingSectionCount, 1);
+  assert.equal(report.missingEmailCount, 1);
+  assert.equal(report.invalidEmailCount, 1);
+  assert.equal(report.parseErrorCount, 1);
+  assert.equal(report.issues.length, 4);
+
+  // Clean complete CSV passes with zero warnings even at 3,200 rows
+  const lines = ['Name,Class,Section,Email'];
+  for (let i = 1; i <= 3200; i++) {
+    lines.push(`Student${i} Test,8,A,student${i}@school.org`);
+  }
+  const bulkReport = validateCsvGuestImport(lines.join('\n'));
+  assert.equal(bulkReport.hasWarnings, false);
+  assert.equal(bulkReport.totalParsedRows, 3200);
+  assert.equal(bulkReport.completeCount, 3200);
+  assert.equal(bulkReport.incompleteCount, 0);
+});
+
+test('EmailQueueManager batches Gmail sends, classifies 429/401 errors, and resumes cleanly', async () => {
+  assert.equal(classifyGmailHttpError(429, { error: { message: 'Rate Limit Exceeded' } }, '2').kind, 'rate_limit');
+  assert.equal(
+    classifyGmailHttpError(403, { error: { message: 'Daily User Sending Quota Exceeded' } }).kind,
+    'daily_quota'
+  );
+  assert.equal(classifyGmailHttpError(401, { error: { message: 'Invalid Credentials' } }).kind, 'auth');
+
+  let attemptsForGuest2 = 0;
+  let forceAuthFailOnGuest3 = true;
+
+  const manager = new EmailQueueManager(async ({ to, accessToken }) => {
+    if (to === 'guest2@example.com' && attemptsForGuest2 === 0) {
+      attemptsForGuest2++;
+      return {
+        ok: false,
+        status: 500,
+        body: { error: { message: 'Transient backend blip' } },
+      };
+    }
+    if (to === 'guest3@example.com' && forceAuthFailOnGuest3 && accessToken === 'tok-initial') {
+      return {
+        ok: false,
+        status: 401,
+        body: { error: { message: 'Token expired' } },
+      };
+    }
+    return { ok: true, messageId: `msg_${to}` };
+  });
+
+  const job = manager.createJob({
+    accessToken: 'tok-initial',
+    senderEmail: 'teacher.account@school.org',
+    senderName: 'Faculty Sender',
+    totalExpected: 3,
+    ratePreset: 'safe',
+  });
+
+  const makeItem = (id: string, to: string) => ({
+    id,
+    uniqueCode: `ZEPHYR_26_${id.toUpperCase()}`,
+    to,
+    subject: 'Zephyr 2026',
+    textBody: 'Hello',
+    htmlBody: '<p>Hello</p>',
+    page1Base64: 'AAAA',
+    page2Base64: 'BBBB',
+  });
+
+  manager.enqueueItems(
+    job.jobId,
+    [
+      makeItem('i1', 'guest1@example.com'),
+      makeItem('i2', 'guest2@example.com'),
+      makeItem('i3', 'guest3@example.com'),
+    ],
+    true
+  );
+
+  // Wait for auth_required stop on i3 after i1 & i2 (after 500 retry) succeed
+  let snap = manager.getJobSnapshot(job.jobId, 0);
+  for (let i = 0; i < 80 && snap && snap.status !== 'auth_required' && snap.status !== 'completed'; i++) {
+    await new Promise((r) => setTimeout(r, 120));
+    snap = manager.getJobSnapshot(job.jobId, 0);
+  }
+  assert.ok(snap);
+  assert.equal(snap.status, 'auth_required');
+  assert.equal(snap.sentCount, 2);
+  assert.deepEqual(snap.newSentIds, ['i1', 'i2']);
+
+  // Refresh token with new credentials and resume
+  forceAuthFailOnGuest3 = false;
+  manager.updateTokenAndResume(job.jobId, 'tok-refreshed', 'teacher.account@school.org');
+  let cursor = snap.nextSentCursor;
+
+  for (let i = 0; i < 60; i++) {
+    snap = manager.getJobSnapshot(job.jobId, cursor);
+    if (snap && snap.status === 'completed') break;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  assert.ok(snap);
+  assert.equal(snap.status, 'completed');
+  assert.equal(snap.sentCount, 3);
+  assert.equal(snap.failedCount, 0);
+  assert.deepEqual(snap.newSentIds, ['i3']);
+});
+
+

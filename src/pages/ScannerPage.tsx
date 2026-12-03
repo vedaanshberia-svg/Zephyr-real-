@@ -22,6 +22,8 @@ import {
 import {
   formatEntryDatePart,
   formatEntryTimePart,
+  getInvitationCardPalette,
+  InvitationCardColor,
   isOneTimePassAlreadyScanned,
   parseScannedPassUrl,
   validateUniqueIdConfirmation,
@@ -82,6 +84,7 @@ export const ScannerPage: React.FC = () => {
   const [checkInSuccess, setCheckInSuccess] = useState<{
     guestName: string;
     uniqueCode: string;
+    cardColor: InvitationCardColor;
     peopleEntered: 1 | 2;
   } | null>(null);
 
@@ -416,6 +419,7 @@ export const ScannerPage: React.FC = () => {
       setCheckInSuccess({
         guestName,
         uniqueCode: scannedPass.uniqueCode,
+        cardColor: scannedPass.cardColor,
         peopleEntered: count,
       });
     } catch (err) {
@@ -462,25 +466,49 @@ export const ScannerPage: React.FC = () => {
           </p>
         </header>
 
-        {checkInSuccess && (
-          <section
-            role="status"
-            aria-label="Check-in Successful"
-            data-testid="scanner-success-toast"
-            className="rounded-2xl border border-emerald-500/40 bg-emerald-950/70 p-7 text-center shadow-lg"
-          >
-            <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-400" aria-hidden="true" />
-            <h2 className="mt-3 text-xl font-bold text-white">Check-in Successful</h2>
-            <p className="mt-1.5 text-sm font-medium text-emerald-200">
-              {checkInSuccess.guestName} · {checkInSuccess.peopleEntered}{' '}
-              {checkInSuccess.peopleEntered === 1 ? 'Person' : 'People'}
-            </p>
-            <p className="font-mono-tabular mt-1 text-xs text-emerald-300/80">
-              {checkInSuccess.uniqueCode}
-            </p>
-            <p className="mt-3 text-xs text-slate-300">Returning to camera scanner...</p>
-          </section>
-        )}
+        {checkInSuccess && (() => {
+          const successPalette = getInvitationCardPalette(checkInSuccess.cardColor);
+          return (
+            <section
+              role="status"
+              aria-label="Check-in Successful"
+              data-testid="scanner-success-toast"
+              className="rounded-2xl border border-emerald-500/40 bg-emerald-950/70 p-7 text-center shadow-lg"
+            >
+              <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-400" aria-hidden="true" />
+              <h2 className="mt-3 text-xl font-bold text-white">Check-in Successful</h2>
+              <p className="mt-1.5 text-sm font-medium text-emerald-200">
+                {checkInSuccess.guestName} · {checkInSuccess.peopleEntered}{' '}
+                {checkInSuccess.peopleEntered === 1 ? 'Person' : 'People'}
+              </p>
+              <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+                <span
+                  data-testid="scanner-success-color"
+                  className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-xs font-semibold"
+                  style={{
+                    backgroundColor: successPalette.swatchBg,
+                    borderColor: successPalette.swatchBorder,
+                    color: successPalette.headingText,
+                  }}
+                >
+                  <span
+                    className="h-2.5 w-2.5 rounded-full border"
+                    style={{
+                      backgroundColor: successPalette.iconDate,
+                      borderColor: successPalette.headingText,
+                    }}
+                    aria-hidden="true"
+                  />
+                  <span>{successPalette.label}</span>
+                </span>
+                <span className="font-mono-tabular text-xs text-emerald-300/80">
+                  {checkInSuccess.uniqueCode}
+                </span>
+              </div>
+              <p className="mt-3 text-xs text-slate-300">Returning to camera scanner...</p>
+            </section>
+          );
+        })()}
 
         {!checkInSuccess && loadingPass && (
           <section
@@ -497,74 +525,126 @@ export const ScannerPage: React.FC = () => {
           </section>
         )}
 
-        {!checkInSuccess && !loadingPass && alreadyScannedPass && (
-          <section
-            role="alert"
-            aria-label="QR Code Already Scanned"
-            data-testid="scanner-already-scanned"
-            className="rounded-2xl border border-rose-500/40 bg-slate-900 p-6 text-center shadow-lg"
-          >
-            <AlertTriangle className="mx-auto h-11 w-11 text-rose-400" aria-hidden="true" />
-            <h2 className="mt-3 text-xl font-bold text-white">QR Code Already Scanned</h2>
-            <p className="mt-1.5 text-xs leading-relaxed text-rose-200">
-              This is a one-time QR code pass and cannot be scanned again.
-            </p>
+        {!checkInSuccess && !loadingPass && alreadyScannedPass && (() => {
+          const alreadyPalette = getInvitationCardPalette(alreadyScannedPass.cardColor);
+          return (
+            <section
+              role="alert"
+              aria-label="QR Code Already Scanned"
+              data-testid="scanner-already-scanned"
+              className="rounded-2xl border border-rose-500/40 bg-slate-900 p-6 text-center shadow-lg"
+            >
+              <AlertTriangle className="mx-auto h-11 w-11 text-rose-400" aria-hidden="true" />
+              <h2 className="mt-3 text-xl font-bold text-white">QR Code Already Scanned</h2>
+              <p className="mt-1.5 text-xs leading-relaxed text-rose-200">
+                This is a one-time QR code pass and cannot be scanned again.
+              </p>
 
-            <dl className="mt-4 divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-950/70 px-4 text-left text-xs">
-              <div className="flex items-center justify-between py-2.5">
-                <dt className="text-slate-400">Guest</dt>
-                <dd className="font-semibold text-white">{alreadyScannedGuestName}</dd>
-              </div>
-              <div className="flex items-center justify-between py-2.5">
-                <dt className="text-slate-400">Unique ID</dt>
-                <dd className="font-mono-tabular font-semibold text-slate-200">
-                  {alreadyScannedPass.uniqueCode}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between py-2.5">
-                <dt className="text-slate-400">Previously Entered</dt>
-                <dd className="font-semibold text-amber-300">
-                  {alreadyScannedPass.admittedCount}{' '}
-                  {alreadyScannedPass.admittedCount === 1 ? 'Person' : 'People'}
-                </dd>
-              </div>
-              {alreadyScannedPass.entryTimestamp && (
+              <dl className="mt-4 divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-950/70 px-4 text-left text-xs">
                 <div className="flex items-center justify-between py-2.5">
-                  <dt className="text-slate-400">Scanned At</dt>
-                  <dd className="font-mono-tabular text-slate-300">
-                    {formatEntryTimePart(alreadyScannedPass.entryTimestamp)} (
-                    {formatEntryDatePart(alreadyScannedPass.entryTimestamp)})
+                  <dt className="text-slate-400">Guest</dt>
+                  <dd className="font-semibold text-white">{alreadyScannedGuestName}</dd>
+                </div>
+                <div className="flex items-center justify-between py-2.5">
+                  <dt className="text-slate-400">Invitation Color</dt>
+                  <dd>
+                    <span
+                      className="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-semibold"
+                      style={{
+                        backgroundColor: alreadyPalette.swatchBg,
+                        borderColor: alreadyPalette.swatchBorder,
+                        color: alreadyPalette.headingText,
+                      }}
+                    >
+                      <span
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: alreadyPalette.iconDate }}
+                        aria-hidden="true"
+                      />
+                      <span>{alreadyPalette.label}</span>
+                    </span>
                   </dd>
                 </div>
-              )}
-            </dl>
+                <div className="flex items-center justify-between py-2.5">
+                  <dt className="text-slate-400">Unique ID</dt>
+                  <dd className="font-mono-tabular font-semibold text-slate-200">
+                    {alreadyScannedPass.uniqueCode}
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between py-2.5">
+                  <dt className="text-slate-400">Previously Entered</dt>
+                  <dd className="font-semibold text-amber-300">
+                    {alreadyScannedPass.admittedCount}{' '}
+                    {alreadyScannedPass.admittedCount === 1 ? 'Person' : 'People'}
+                  </dd>
+                </div>
+                {alreadyScannedPass.entryTimestamp && (
+                  <div className="flex items-center justify-between py-2.5">
+                    <dt className="text-slate-400">Scanned At</dt>
+                    <dd className="font-mono-tabular text-slate-300">
+                      {formatEntryTimePart(alreadyScannedPass.entryTimestamp)} (
+                      {formatEntryDatePart(alreadyScannedPass.entryTimestamp)})
+                    </dd>
+                  </div>
+                )}
+              </dl>
 
-            <button
-              type="button"
-              onClick={resetToCameraScanner}
-              data-testid="scanner-rescan-btn"
-              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-slate-200"
+              <button
+                type="button"
+                onClick={resetToCameraScanner}
+                data-testid="scanner-rescan-btn"
+                className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-slate-200"
+              >
+                <ScanLine className="h-4 w-4" aria-hidden="true" />
+                <span>Scan Next QR Code</span>
+              </button>
+            </section>
+          );
+        })()}
+
+        {!checkInSuccess && !loadingPass && !alreadyScannedPass && scannedPass && (() => {
+          const passPalette = getInvitationCardPalette(scannedPass.cardColor);
+          return (
+            <section
+              aria-label="Guest Entry Form"
+              data-testid="scanner-checkin-form"
+              className="rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-lg"
             >
-              <ScanLine className="h-4 w-4" aria-hidden="true" />
-              <span>Scan Next QR Code</span>
-            </button>
-          </section>
-        )}
+              <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+                <div>
+                  <p className="text-xs font-semibold tracking-wide text-emerald-400 uppercase">
+                    Verified Zephyr Pass
+                  </p>
+                  <h2 className="mt-1 text-xl font-bold text-white">{scannedGuestName}</h2>
+                  {scannedPass.studentClass && (
+                    <p className="mt-0.5 text-xs font-medium text-slate-400">
+                      {scannedPass.studentClass}
+                    </p>
+                  )}
+                </div>
 
-        {!checkInSuccess && !loadingPass && !alreadyScannedPass && scannedPass && (
-          <section
-            aria-label="Guest Entry Form"
-            data-testid="scanner-checkin-form"
-            className="rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-lg"
-          >
-            <div className="mb-4">
-              <p className="text-xs font-semibold tracking-wide text-emerald-400 uppercase">
-                Verified Zephyr Pass
-              </p>
-              <h2 className="mt-1 text-xl font-bold text-white">{scannedGuestName}</h2>
-            </div>
+                <span
+                  data-testid="scanner-pass-color"
+                  className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-semibold"
+                  style={{
+                    backgroundColor: passPalette.swatchBg,
+                    borderColor: passPalette.swatchBorder,
+                    color: passPalette.headingText,
+                  }}
+                >
+                  <span
+                    className="h-2.5 w-2.5 rounded-full border"
+                    style={{
+                      backgroundColor: passPalette.iconDate,
+                      borderColor: passPalette.headingText,
+                    }}
+                    aria-hidden="true"
+                  />
+                  <span>{passPalette.label}</span>
+                </span>
+              </div>
 
-            <form onSubmit={handleConfirmEntry} className="space-y-4">
+              <form onSubmit={handleConfirmEntry} className="space-y-4">
               <div>
                 <label
                   htmlFor="scanner-unique-id-input"
@@ -663,7 +743,8 @@ export const ScannerPage: React.FC = () => {
               </div>
             </form>
           </section>
-        )}
+          );
+        })()}
 
         {!checkInSuccess && !loadingPass && !alreadyScannedPass && !scannedPass && (
           <section

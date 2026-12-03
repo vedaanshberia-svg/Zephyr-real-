@@ -9,12 +9,18 @@ import {
   subscribeOwnerPasses,
 } from '../lib/firestoreDb';
 import {
+  AttendanceColorFilter,
   AttendancePeopleFilter,
   computeAttendanceStats,
+  computeColorAttendanceBreakdown,
   filterAttendanceRecords,
   formatAttendanceCsv,
   formatEntryDatePart,
   formatEntryTimePart,
+  getInvitationCardPalette,
+  INVITATION_CARD_COLOR_OPTIONS,
+  InvitationCardColor,
+  normalizeCardColor,
   RealtimeAttendanceRecord,
 } from '../lib/zephyrLogic';
 
@@ -59,13 +65,120 @@ const AttendanceDashboard: React.FC<{ session: AdminSessionContext }> = ({ sessi
   const [confirmClearAttendance, setConfirmClearAttendance] = useState(false);
   const [clearingAttendance, setClearingAttendance] = useState(false);
 
-  // Search & filter bar (Guest Name, Unique ID, Check-In Status)
+  // Search & filter bar (Guest Name, Unique ID, Check-In Status, Card Color)
   const [searchQuery, setSearchQuery] = useState('');
   const [peopleFilter, setPeopleFilter] = useState<AttendancePeopleFilter>('ENTERED');
+  const [colorFilter, setColorFilter] = useState<AttendanceColorFilter>('ALL');
 
   useEffect(() => {
     setLoading(true);
     setErrorMsg('');
+
+    if (session.account.ownerId === 'demo_organizer_zephyr') {
+      const demoInitKey = 'zephyr_demo_attendance_passes_v1';
+      let loaded: RealtimeAttendanceRecord[] | null = null;
+      try {
+        const raw = sessionStorage.getItem(demoInitKey);
+        if (raw) loaded = JSON.parse(raw);
+      } catch {
+        loaded = null;
+      }
+      if (!loaded || !Array.isArray(loaded) || loaded.length === 0) {
+        loaded = [
+          {
+            id: 'demo-pass-aarav',
+            uniqueCode: 'ZEPHYR_26_AARAV_SHARMA_JRFK8E',
+            firstName: 'Aarav',
+            lastName: 'Sharma',
+            studentClass: 'Class 8A',
+            cardColor: 'red',
+            eventDate: 'Wednesday, 23 December 2026',
+            eventTime: '1:30 PM – 5:30 PM',
+            maximumPeople: 2,
+            admittedCount: 2,
+            status: 'ACTIVE',
+            statusLabel: 'Complete',
+            submissionCount: 1,
+            lastEntryAt: '2026-12-23T08:15:00.000Z',
+            entries: [{ id: 'entry-1', peopleEntered: 2, entryTimestamp: '2026-12-23T08:15:00.000Z' }],
+          },
+          {
+            id: 'demo-pass-diya',
+            uniqueCode: 'ZEPHYR_26_DIYA_NAIR_W9X2LM',
+            firstName: 'Diya',
+            lastName: 'Nair',
+            studentClass: 'Class 8A',
+            cardColor: 'green',
+            eventDate: 'Wednesday, 23 December 2026',
+            eventTime: '1:30 PM – 5:30 PM',
+            maximumPeople: 2,
+            admittedCount: 1,
+            status: 'ACTIVE',
+            statusLabel: 'Partial',
+            submissionCount: 1,
+            lastEntryAt: '2026-12-23T08:30:00.000Z',
+            entries: [{ id: 'entry-2', peopleEntered: 1, entryTimestamp: '2026-12-23T08:30:00.000Z' }],
+          },
+          {
+            id: 'demo-pass-kabir',
+            uniqueCode: 'ZEPHYR_26_KABIR_VERMA_P3M8QN',
+            firstName: 'Kabir',
+            lastName: 'Verma',
+            studentClass: 'Class 8B',
+            cardColor: 'blue',
+            eventDate: 'Wednesday, 23 December 2026',
+            eventTime: '1:30 PM – 5:30 PM',
+            maximumPeople: 2,
+            admittedCount: 0,
+            status: 'ACTIVE',
+            statusLabel: 'Unused',
+            submissionCount: 0,
+            lastEntryAt: null,
+          },
+          {
+            id: 'demo-pass-vedaansh',
+            uniqueCode: 'ZEPHYR_26_VEDAANSH_BERIA_7X9K2L',
+            firstName: 'Vedaansh',
+            lastName: 'Beria',
+            studentClass: 'Class 8A',
+            cardColor: 'green',
+            eventDate: 'Wednesday, 23 December 2026',
+            eventTime: '1:30 PM – 5:30 PM',
+            maximumPeople: 2,
+            admittedCount: 0,
+            status: 'ACTIVE',
+            statusLabel: 'Unused',
+            submissionCount: 0,
+            lastEntryAt: null,
+          },
+        ];
+      }
+      const entered = loaded.filter((r) => r.admittedCount > 0);
+      const avail: AttendancePassOption[] = loaded
+        .filter((r) => r.status === 'ACTIVE')
+        .map((r) => ({
+          id: r.id,
+          uniqueCode: r.uniqueCode,
+          firstName: r.firstName,
+          lastName: r.lastName,
+          cardColor: r.cardColor || 'green',
+          eventDate: r.eventDate,
+          eventTime: r.eventTime,
+          admittedCount: r.admittedCount,
+          maximumPeople: r.maximumPeople,
+          status: r.status,
+        }));
+
+      setRecords(entered);
+      setAllRecords(loaded);
+      setAvailableInvitations(avail);
+      setSelectedInvitationId((prev) =>
+        avail.some((item) => item.id === prev) ? prev : avail[0]?.id || ''
+      );
+      setLoading(false);
+      return () => {};
+    }
+
     const unsubscribe = subscribeOwnerPasses(
       session.account.ownerId,
       ({ enteredRecords, allRecords: allPassRecords, availableInvitations: avail }) => {
@@ -95,13 +208,59 @@ const AttendanceDashboard: React.FC<{ session: AdminSessionContext }> = ({ sessi
     [records]
   );
 
+  const colorBreakdown = useMemo(
+    () => computeColorAttendanceBreakdown(allRecords),
+    [allRecords]
+  );
+
   const handleMarkAttendance = async (passId: string, peopleEntered: 0 | 1 | 2) => {
     if (!passId) return;
     setMarkingBusy(`${passId}:${peopleEntered}`);
     setErrorMsg('');
     setStatusNotice('');
     try {
-      await markPassAttendance(passId, peopleEntered);
+      if (session.account.ownerId === 'demo_organizer_zephyr') {
+        const nowIso = new Date().toISOString();
+        const updatedAll = allRecords.map((r) => {
+          if (r.id !== passId) return r;
+          const nextCount = peopleEntered;
+          return {
+            ...r,
+            admittedCount: nextCount,
+            statusLabel: (nextCount === 2 ? 'Complete' : nextCount === 1 ? 'Partial' : 'Unused') as any,
+            lastEntryAt: nextCount === 0 ? null : nowIso,
+            entries:
+              nextCount === 0
+                ? []
+                : [{ id: `entry_${Date.now()}`, peopleEntered: nextCount, entryTimestamp: nowIso }],
+          };
+        });
+        const updatedEntered = updatedAll.filter((r) => r.admittedCount > 0);
+        const updatedAvail: AttendancePassOption[] = updatedAll
+          .filter((r) => r.status === 'ACTIVE')
+          .map((r) => ({
+            id: r.id,
+            uniqueCode: r.uniqueCode,
+            firstName: r.firstName,
+            lastName: r.lastName,
+            cardColor: r.cardColor || 'green',
+            eventDate: r.eventDate,
+            eventTime: r.eventTime,
+            admittedCount: r.admittedCount,
+            maximumPeople: r.maximumPeople,
+            status: r.status,
+          }));
+        setAllRecords(updatedAll);
+        setRecords(updatedEntered);
+        setAvailableInvitations(updatedAvail);
+        try {
+          sessionStorage.setItem('zephyr_demo_attendance_passes_v1', JSON.stringify(updatedAll));
+        } catch {
+          // ignore
+        }
+      } else {
+        await markPassAttendance(passId, peopleEntered);
+      }
       setStatusNotice(
         peopleEntered === 0
           ? 'Guest entry removed from attendance list.'
@@ -119,7 +278,39 @@ const AttendanceDashboard: React.FC<{ session: AdminSessionContext }> = ({ sessi
     setErrorMsg('');
     setStatusNotice('');
     try {
-      await clearOwnerAttendance(session.account.ownerId);
+      if (session.account.ownerId === 'demo_organizer_zephyr') {
+        const resetAll = allRecords.map((r) => ({
+          ...r,
+          admittedCount: 0,
+          statusLabel: 'Unused' as const,
+          lastEntryAt: null,
+          entries: [],
+        }));
+        const resetAvail: AttendancePassOption[] = resetAll
+          .filter((r) => r.status === 'ACTIVE')
+          .map((r) => ({
+            id: r.id,
+            uniqueCode: r.uniqueCode,
+            firstName: r.firstName,
+            lastName: r.lastName,
+            cardColor: r.cardColor || 'green',
+            eventDate: r.eventDate,
+            eventTime: r.eventTime,
+            admittedCount: 0,
+            maximumPeople: r.maximumPeople,
+            status: r.status,
+          }));
+        setAllRecords(resetAll);
+        setRecords([]);
+        setAvailableInvitations(resetAvail);
+        try {
+          sessionStorage.setItem('zephyr_demo_attendance_passes_v1', JSON.stringify(resetAll));
+        } catch {
+          // ignore
+        }
+      } else {
+        await clearOwnerAttendance(session.account.ownerId);
+      }
       setConfirmClearAttendance(false);
       setStatusNotice('Attendance dashboard cleared cleanly.');
     } catch (err: unknown) {
@@ -134,11 +325,13 @@ const AttendanceDashboard: React.FC<{ session: AdminSessionContext }> = ({ sessi
       filterAttendanceRecords(allRecords, {
         searchQuery,
         peopleFilter,
+        colorFilter,
       }),
-    [allRecords, searchQuery, peopleFilter]
+    [allRecords, searchQuery, peopleFilter, colorFilter]
   );
 
-  const hasActiveFilters = Boolean(searchQuery.trim()) || peopleFilter !== 'ENTERED';
+  const hasActiveFilters =
+    Boolean(searchQuery.trim()) || peopleFilter !== 'ENTERED' || colorFilter !== 'ALL';
 
   const handleExportCsv = () => {
     const totalForCsv = hasActiveFilters
@@ -265,6 +458,74 @@ const AttendanceDashboard: React.FC<{ session: AdminSessionContext }> = ({ sessi
           </div>
         </section>
 
+        {/* Invitation Color Breakdown Cards */}
+        <section
+          aria-label="Attendance by invitation color"
+          data-testid="attendance-color-breakdown"
+          className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3"
+        >
+          {INVITATION_CARD_COLOR_OPTIONS.map((opt) => {
+            const data = colorBreakdown[opt.id];
+            const isFiltered = colorFilter === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setColorFilter((prev) => (prev === opt.id ? 'ALL' : opt.id))}
+                data-testid={`attendance-color-card-${opt.id}`}
+                aria-pressed={isFiltered}
+                className={`group flex items-center justify-between rounded-xl border p-4 text-left transition-all ${
+                  isFiltered
+                    ? 'ring-2 ring-[#22322B] shadow-sm'
+                    : 'hover:shadow-2xs'
+                }`}
+                style={{
+                  backgroundColor: opt.noteCardBg,
+                  borderColor: isFiltered ? opt.frameOuter : opt.noteCardBorder,
+                }}
+              >
+                <div className="flex items-center gap-3">
+                  <span
+                    className="flex h-8 w-8 items-center justify-center rounded-full border shadow-2xs"
+                    style={{ backgroundColor: opt.swatchBg, borderColor: opt.swatchBorder }}
+                  >
+                    <span
+                      className="h-3 w-3 rounded-full"
+                      style={{ backgroundColor: opt.iconDate }}
+                      aria-hidden="true"
+                    />
+                  </span>
+                  <div>
+                    <div
+                      className="text-xs font-bold tracking-wide uppercase"
+                      style={{ color: opt.headingText }}
+                    >
+                      {opt.label} Invitations
+                    </div>
+                    <div className="text-xs" style={{ color: opt.bodyText }}>
+                      {data.enteredGuests} checked in ({data.totalInvited} invited)
+                    </div>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div
+                    className="font-mono-tabular text-2xl font-bold"
+                    style={{ color: opt.headingText }}
+                  >
+                    {data.peopleEntered}
+                  </div>
+                  <div
+                    className="text-[10px] font-semibold tracking-wide uppercase"
+                    style={{ color: opt.labelText }}
+                  >
+                    People
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </section>
+
         {/* Simple Quick Attendance Entry for Generated Invitations */}
         <section
           aria-label="Record guest attendance"
@@ -288,12 +549,15 @@ const AttendanceDashboard: React.FC<{ session: AdminSessionContext }> = ({ sessi
                 {availableInvitations.length === 0 ? (
                   <option value="">No invitations created yet — generate one in Invitation Studio</option>
                 ) : (
-                  availableInvitations.map((inv) => (
-                    <option key={inv.id} value={inv.id}>
-                      {[inv.firstName, inv.lastName].filter(Boolean).join(' ')} · {inv.uniqueCode} (
-                      {inv.admittedCount > 0 ? `${inv.admittedCount} entered` : 'Not marked'})
-                    </option>
-                  ))
+                  availableInvitations.map((inv) => {
+                    const pal = getInvitationCardPalette(inv.cardColor);
+                    return (
+                      <option key={inv.id} value={inv.id}>
+                        {[inv.firstName, inv.lastName].filter(Boolean).join(' ')} · {inv.uniqueCode} [{pal.label}] (
+                        {inv.admittedCount > 0 ? `${inv.admittedCount} entered` : 'Not marked'})
+                      </option>
+                    );
+                  })
                 )}
               </select>
             </div>
@@ -333,11 +597,11 @@ const AttendanceDashboard: React.FC<{ session: AdminSessionContext }> = ({ sessi
                 />
                 <input
                   type="search"
-                  aria-label="Search guest names or unique IDs to verify check-in status"
+                  aria-label="Search guest names, card colors, or unique IDs to verify check-in status"
                   data-testid="attendance-search-input"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search guest name or Unique ID to verify check-in status..."
+                  placeholder="Search guest name, card color, class, or Unique ID..."
                   className="w-full rounded-xl border border-[#DECFC0] bg-white py-2.5 pr-8 pl-10 text-sm text-[#22322B] focus:border-[#4A7C66] focus:outline-none"
                 />
                 {searchQuery && (
@@ -367,12 +631,26 @@ const AttendanceDashboard: React.FC<{ session: AdminSessionContext }> = ({ sessi
                 <option value="REVOKED">Revoked Passes</option>
               </select>
 
+              <select
+                aria-label="Filter by invitation card color"
+                data-testid="attendance-color-filter"
+                value={colorFilter}
+                onChange={(e) => setColorFilter(e.target.value as AttendanceColorFilter)}
+                className="rounded-xl border border-[#DECFC0] bg-white px-3 py-2.5 text-xs font-semibold text-[#364940] focus:border-[#4A7C66] focus:outline-none"
+              >
+                <option value="ALL">All Colors</option>
+                <option value="green">Green Cards</option>
+                <option value="red">Red Cards</option>
+                <option value="blue">Blue Cards</option>
+              </select>
+
               {hasActiveFilters && (
                 <button
                   type="button"
                   onClick={() => {
                     setSearchQuery('');
                     setPeopleFilter('ENTERED');
+                    setColorFilter('ALL');
                   }}
                   className="rounded-xl border border-[#DECFC0] bg-white px-3 py-2.5 text-xs font-semibold text-[#9C5C38] hover:bg-[#FAF4EC]"
                 >
@@ -394,6 +672,7 @@ const AttendanceDashboard: React.FC<{ session: AdminSessionContext }> = ({ sessi
                 <tr className="border-b border-[#EFE3D6] bg-[#FAF4EC] text-xs font-semibold tracking-wider text-[#5A6D64] uppercase">
                   <th className="px-5 py-3.5">Serial No.</th>
                   <th className="px-5 py-3.5">Guest Name</th>
+                  <th className="px-5 py-3.5">Invitation Color</th>
                   <th className="px-5 py-3.5">Unique ID</th>
                   <th className="px-5 py-3.5">Check-In Status</th>
                   <th className="px-5 py-3.5 text-right">People Entered</th>
@@ -405,13 +684,13 @@ const AttendanceDashboard: React.FC<{ session: AdminSessionContext }> = ({ sessi
               <tbody className="divide-y divide-[#F3E9DF]">
                 {loading && allRecords.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-5 py-10 text-center text-sm text-[#5E6F66]">
+                    <td colSpan={9} className="px-5 py-10 text-center text-sm text-[#5E6F66]">
                       Loading attendance records...
                     </td>
                   </tr>
                 ) : filteredRecords.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="px-5 py-10 text-center text-sm text-[#5E6F66]">
+                    <td colSpan={9} className="px-5 py-10 text-center text-sm text-[#5E6F66]">
                       {allRecords.length === 0
                         ? 'No attendance entries recorded yet.'
                         : searchQuery.trim()
@@ -422,6 +701,7 @@ const AttendanceDashboard: React.FC<{ session: AdminSessionContext }> = ({ sessi
                 ) : (
                   filteredRecords.map((rec, idx) => {
                     const isRevoked = rec.status === 'REVOKED';
+                    const pal = getInvitationCardPalette(rec.cardColor);
                     const statusBadge = isRevoked
                       ? {
                           label: 'Revoked',
@@ -448,7 +728,30 @@ const AttendanceDashboard: React.FC<{ session: AdminSessionContext }> = ({ sessi
                           {idx + 1}
                         </td>
                         <td className="px-5 py-3.5 font-semibold text-[#22322B]">
-                          {[rec.firstName, rec.lastName].filter(Boolean).join(' ')}
+                          <div>{[rec.firstName, rec.lastName].filter(Boolean).join(' ')}</div>
+                          {rec.studentClass && (
+                            <div className="mt-0.5 text-xs font-normal text-[#5A6D64]">
+                              {rec.studentClass}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-5 py-3.5">
+                          <span
+                            data-testid={`attendance-color-badge-${rec.id}`}
+                            className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap"
+                            style={{
+                              backgroundColor: pal.swatchBg,
+                              borderColor: pal.swatchBorder,
+                              color: pal.headingText,
+                            }}
+                          >
+                            <span
+                              className="h-2 w-2 rounded-full"
+                              style={{ backgroundColor: pal.iconDate }}
+                              aria-hidden="true"
+                            />
+                            <span>{pal.label}</span>
+                          </span>
                         </td>
                         <td className="font-mono-tabular px-5 py-3.5 text-xs font-semibold text-[#2E5243]">
                           {rec.uniqueCode}
@@ -514,7 +817,7 @@ const AttendanceDashboard: React.FC<{ session: AdminSessionContext }> = ({ sessi
               <tfoot>
                 <tr className="border-t-2 border-[#E2D2C1] bg-[#FAF4EC]">
                   <td
-                    colSpan={8}
+                    colSpan={9}
                     className="px-5 py-4 text-right text-sm font-bold tracking-wide text-[#2E5243]"
                   >
                     TOTAL PEOPLE WHO ENTERED:{' '}

@@ -6,7 +6,8 @@
 3. Listing `passes` is strictly restricted to `isSignedIn() && resource.data.ownerUid == request.auth.uid`, preventing any unauthenticated or cross-tenant enumeration.
 4. `maximumPeople` is fixed at `2`, and `admittedCount` is strictly bounded to `0`, `1`, or `2` (`1` or `2` for gate QR check-in updates).
 5. Immutable ownership and identity fields (`ownerUid`, `invitationId`, `uniqueCode`, `firstName`, `lastName`, `recipientType`, `maximumPeople`, `createdAt`) cannot be modified on update.
-6. Gate QR pass updates (`passes/{passId}`) may ONLY modify `admittedCount`, `entryTimestamp`, and `updatedAt`, only when `existing().status == 'ACTIVE'`, and must stamp `request.time`.
+6. Gate QR pass updates (`passes/{passId}`) may ONLY modify `admittedCount`, `entryTimestamp`, and `updatedAt`, only when `existing().status == 'ACTIVE'`, and must stamp `request.time` (gate requests cannot alter `studentClass` or `cardColor`).
+7. Organizer schedule slot rules (`accountConfigs/{uid}.dateColorSlotsJson`) are strictly bounded (`<= 5000` characters) and readable/writable only by `request.auth.uid == uid`.
 
 ## 2. Adversarial Payloads ("Dirty Dozen")
 1. **Identity Spoofing on User Profile Create**: Unauthenticated or mismatched `uid` write to `/users/victim_uid`. -> `PERMISSION_DENIED`

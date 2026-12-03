@@ -9,6 +9,7 @@ import {
 import {
   formatEntryDatePart,
   formatEntryTimePart,
+  getInvitationCardPalette,
   parseScannedPassUrl,
   verifyGateSecurityCode,
 } from '../lib/zephyrLogic';
@@ -374,6 +375,57 @@ export const CheckInPage: React.FC = () => {
                   value={displayName}
                   className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-base font-semibold text-slate-900 focus:outline-none"
                 />
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {pass.studentClass && (
+                  <div>
+                    <label
+                      htmlFor="gate-class-field"
+                      className="block text-xs font-semibold tracking-wide text-slate-500 uppercase"
+                    >
+                      Class
+                    </label>
+                    <input
+                      id="gate-class-field"
+                      data-testid="gate-guest-class"
+                      type="text"
+                      readOnly
+                      value={pass.studentClass}
+                      className="mt-1 w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-800 focus:outline-none"
+                    />
+                  </div>
+                )}
+
+                <div>
+                  <span className="block text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                    Invitation Color
+                  </span>
+                  {(() => {
+                    const pal = getInvitationCardPalette(pass.cardColor);
+                    return (
+                      <div
+                        data-testid="gate-guest-color"
+                        className="mt-1 inline-flex w-full items-center gap-2 rounded-lg border px-3 py-2 text-sm font-semibold"
+                        style={{
+                          backgroundColor: pal.swatchBg,
+                          borderColor: pal.swatchBorder,
+                          color: pal.headingText,
+                        }}
+                      >
+                        <span
+                          className="h-3 w-3 rounded-full border"
+                          style={{
+                            backgroundColor: pal.iconDate,
+                            borderColor: pal.headingText,
+                          }}
+                          aria-hidden="true"
+                        />
+                        <span>{pal.label}</span>
+                      </div>
+                    );
+                  })()}
+                </div>
               </div>
 
               <div>
