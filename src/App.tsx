@@ -41,28 +41,30 @@ export default function App() {
   return (
     <ErrorBoundary>
       <BrowserRouter>
-        <WebsiteSecurityGate>
-          <Routes>
-            {/* Standalone fast Gate QR Scanner & Check-In Portal routes (zero auth/PDF bundle bloat) */}
-            <Route
-              path="/scanner"
-              element={
+        <Routes>
+          {/* Public volunteer scanner: access code only, never Google/account sign-in. */}
+          <Route
+            path="/scanner"
+            element={
+              <WebsiteSecurityGate>
                 <Suspense fallback={<AdminRouteFallback />}>
                   <ScannerPage />
                 </Suspense>
-              }
-            />
-            <Route path="/check-in/:uniqueId" element={<CheckInPage />} />
-            <Route path="/gate" element={<CheckInPage />} />
-            <Route path="/gate/:uniqueId" element={<CheckInPage />} />
+              </WebsiteSecurityGate>
+            }
+          />
 
-            {/* Organizer Studio & Attendance Dashboard routes */}
-            <Route path="/" element={withAdminAuth(<PortalHomePage />)} />
-            <Route path="/admin/invitations" element={withAdminAuth(<AdminInvitationsPage />)} />
-            <Route path="/attendance" element={withAdminAuth(<AttendancePage />)} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </WebsiteSecurityGate>
+          {/* Invitation QR check-in routes retain their own pass verification/code step. */}
+          <Route path="/check-in/:uniqueId" element={<CheckInPage />} />
+          <Route path="/gate" element={<CheckInPage />} />
+          <Route path="/gate/:uniqueId" element={<CheckInPage />} />
+
+          {/* Organizer Studio and Attendance Dashboard remain Google-authenticated. */}
+          <Route path="/" element={withAdminAuth(<PortalHomePage />)} />
+          <Route path="/admin/invitations" element={withAdminAuth(<AdminInvitationsPage />)} />
+          <Route path="/attendance" element={withAdminAuth(<AttendancePage />)} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
       </BrowserRouter>
     </ErrorBoundary>
   );
