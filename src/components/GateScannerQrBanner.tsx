@@ -69,7 +69,7 @@ export const GateScannerQrStrip: React.FC = () => {
               Scan to Open Gate QR Scanner
             </h2>
             <p className="mt-1 max-w-xl text-xs leading-relaxed text-[#4E6158] sm:text-sm">
-              Scan this QR code at the gate to open the Zephyr QR scanner directly. Invitation QR codes can only be scanned inside this scanner for one-time guest entry.
+              Scan this QR code at the gate. It opens the access-code screen first, then opens the camera scanner when the code is correct. No Google sign-in or personal account is required.
             </p>
             <p className="font-mono-tabular mt-1.5 break-all text-[11px] text-[#66786F]">
               {scannerUrl}
@@ -136,7 +136,7 @@ export const GateScannerQrHeaderButton: React.FC = () => {
                 Gate QR Scanner
               </h2>
               <p className="mt-1.5 text-xs leading-relaxed text-[#4E6158]">
-                Scan this QR code with a gate phone to open the Zephyr QR scanner.
+                Scan this QR code to open the gate access-code screen, followed by the camera scanner. No Google account is needed.
               </p>
 
               <div className="mx-auto mt-4 flex h-56 w-56 items-center justify-center rounded-2xl border border-[#DCE8E0] bg-white p-3 shadow-xs">
