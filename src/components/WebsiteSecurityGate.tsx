@@ -3,7 +3,7 @@ import { Lock, ShieldCheck } from 'lucide-react';
 import { primeSoundEffects } from '../lib/soundEffects';
 import { verifyGateSecurityCode } from '../lib/zephyrLogic';
 
-const SESSION_UNLOCK_KEY = 'zephyr_website_security_unlocked';
+const SESSION_UNLOCK_KEY = 'zephyr_gate_scanner_unlocked_v1';
 
 export function isWebsiteSecurityUnlocked(): boolean {
   if (typeof window === 'undefined') return false;
@@ -19,9 +19,7 @@ export const WebsiteSecurityGate: React.FC<{ children: React.ReactNode }> = ({ c
   const [codeInput, setCodeInput] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
 
-  if (unlocked) {
-    return <>{children}</>;
-  }
+  if (unlocked) return <>{children}</>;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -30,12 +28,12 @@ export const WebsiteSecurityGate: React.FC<{ children: React.ReactNode }> = ({ c
       try {
         window.sessionStorage.setItem(SESSION_UNLOCK_KEY, '1');
       } catch {
-        // continue unlocked in memory if sessionStorage blocked
+        // Continue in memory when session storage is unavailable.
       }
       setErrorMsg('');
       setUnlocked(true);
     } else {
-      setErrorMsg('Incorrect security code. Please try again.');
+      setErrorMsg('Incorrect access code. Please try again.');
     }
   };
 
@@ -48,7 +46,7 @@ export const WebsiteSecurityGate: React.FC<{ children: React.ReactNode }> = ({ c
       }}
     >
       <section
-        aria-label="Website Security Code Login"
+        aria-label="Gate Scanner Access Code"
         data-testid="website-security-login"
         className="w-full max-w-sm rounded-2xl border border-[#DCE8E0] bg-[#FFFDF9] p-6 shadow-md"
       >
@@ -58,26 +56,24 @@ export const WebsiteSecurityGate: React.FC<{ children: React.ReactNode }> = ({ c
           </div>
           <div>
             <p className="text-[11px] font-semibold tracking-[0.14em] text-[#2F5947] uppercase">
-              Zephyr 2026 Access
+              Zephyr 2026 · Gate Volunteers
             </p>
             <h1 className="font-serif-display text-2xl font-bold text-[#22322B]">
-              Security Code Login
+              Enter Access Code
             </h1>
           </div>
         </div>
-
         <p className="mb-4 flex items-center gap-1.5 text-xs text-[#4E6158]">
           <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#3D6B57]" aria-hidden="true" />
-          <span>Enter the Zephyr security code to unlock the portal or scanner.</span>
+          <span>No Google sign-in or personal account is required. Enter the gate code to open the scanner.</span>
         </p>
-
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label
               htmlFor="website-security-code"
               className="block text-xs font-semibold tracking-wide text-[#5A6D64] uppercase"
             >
-              Security Code
+              Gate Access Code
             </label>
             <input
               id="website-security-code"
@@ -91,11 +87,10 @@ export const WebsiteSecurityGate: React.FC<{ children: React.ReactNode }> = ({ c
                 setCodeInput(e.target.value);
                 if (errorMsg) setErrorMsg('');
               }}
-              placeholder="Enter security code"
+              placeholder="Enter gate access code"
               className="font-mono-tabular mt-1.5 w-full rounded-xl border border-[#D4DDD7] bg-white px-3.5 py-2.5 text-base font-semibold tracking-widest text-[#22322B] focus:border-[#2B4B3D] focus:outline-none"
             />
           </div>
-
           {errorMsg && (
             <div
               role="alert"
@@ -105,13 +100,12 @@ export const WebsiteSecurityGate: React.FC<{ children: React.ReactNode }> = ({ c
               {errorMsg}
             </div>
           )}
-
           <button
             type="submit"
             data-testid="website-security-submit-btn"
             className="w-full rounded-xl bg-[#2B4B3D] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#213B30]"
           >
-            Unlock &amp; Continue
+            Continue to Scanner
           </button>
         </form>
       </section>
